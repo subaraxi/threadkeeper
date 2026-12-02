@@ -336,6 +336,13 @@ func handleBrowseSettings(w http.ResponseWriter, r *http.Request, home string) {
 		refChk, playChk,
 		s.FocusMinutes,
 	)
+	if os.Getenv("CONTENT_BROWSE_LISTEN") == "" {
+		fmt.Fprint(w, `<div class="home-panel"><h2>App control</h2>
+<form method="post" action="/quit">
+  <button type="submit" class="pack-btn pack-btn--muted">Stop threadkeep</button>
+  <span class="settings-hint" style="margin-left:0.5rem;">Cleanly closes the local background server so you can close this tab.</span>
+</form></div>`)
+	}
 	fmt.Fprint(w, renderFocusTimerFooter(home))
 	fmt.Fprint(w, browsePageFooterPlain)
 }
