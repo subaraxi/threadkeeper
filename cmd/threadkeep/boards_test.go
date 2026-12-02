@@ -155,3 +155,49 @@ func TestOpenBarAndSettings(t *testing.T) {
 		t.Fatalf("settings page missing light theme or focus toast")
 	}
 }
+
+func TestQuitEndpointAndFriendlyListenFallback(t *testing.T) {
+	// 1. Managed mode (interactive=false) refuses POST /quit with 403.
+	called := make(chan bool, 1)
+	req := httptest.NewRequest("POST", "/quit", nil)
+	req.RemoteAddr = "127.0.0.1:54321"
+	rec := httptest.NewRecorder()
+	handleBrowseQuit(rec, req, false, func() { called <- true })
+	if rec.Code != 403 {
+		t.Fatalf("managed /quit status = %d, want 403", rec.Code)
+	}
+
+	// 2. Non-loopback client is refused even in interactive mode.
+	lanReq := httptest.NewRequest("POST", "/quit", nil)
+	lanReq.RemoteAddr = "198.51.100.10:54321"
+	lanRec := httptest.NewRecorder()
+	handleBrowseQuit(lanRec, lanReq, true, func() { called <- true })
+	if lanRec.Code != 403 {
+		t.Fatalf("non-loopback /quit status = %d, want 403", lanRec.Code)
+	}
+
+	// 3. Interactive loopback POST /quit returns 200 and triggers shutdown.
+	okReq := httptest.NewRequest("POST", "/quit", nil)
+	okReq.RemoteAddr = "127.0.0.1:54321"
+	okRec := httptest.NewRecorder()
+	handleBrowseQuit(okRec, okReq, true, func() { called <- true })
+	if okRec.Code != 200 || !strings.Contains(okRec.Body.String(), "Threadkeep stopped") {
+		t.Fatalf("interactive /quit failed: %d %s", okRec.Code, okRec.Body.String())
+	}
+
+	// 4. listenBrowse binds 127.0.0.1:8787 (or falls back cleanly when already busy).
+	t.Setenv("CONTENT_BROWSE_LISTEN", "")
+	ln1, err := listenBrowse()
+	if err != nil {
+		t.Fatalf("listenBrowse first call failed: %v", err)
+	}
+	defer ln1.Close()
+	ln2, err := listenBrowse()
+	if err != nil {
+		t.Fatalf("listenBrowse fallback failed: %v", err)
+	}
+	defer ln2.Close()
+	if ln1.Addr().String() == ln2.Addr().String() {
+		t.Fatalf("expected second listener to fall back to a different port, both got %s", ln1.Addr())
+	}
+}

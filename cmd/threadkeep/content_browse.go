@@ -90,17 +90,15 @@ func runBrowse(argv []string) {
 	// reachable deployment (e.g. "0.0.0.0:8090" for an always-on systemd
 	// service) without adding a CLI flag for something only ever set once
 	// per install (2026-07-23).
-	listenAddr := "127.0.0.1:0"
-	if v := os.Getenv("CONTENT_BROWSE_LISTEN"); v != "" {
-		listenAddr = v
-	}
-	ln, err := net.Listen("tcp", listenAddr)
+	ln, err := listenBrowse()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
+	interactive := os.Getenv("CONTENT_BROWSE_LISTEN") == ""
 
 	mux := http.NewServeMux()
+	srv := &http.Server{Handler: mux}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, startPath, http.StatusSeeOther)
 	})
@@ -110,6 +108,9 @@ func runBrowse(argv []string) {
 	mux.HandleFunc("/boards/pack", func(w http.ResponseWriter, r *http.Request) { handleBoardsPack(w, r, home) })
 	mux.HandleFunc("/open", func(w http.ResponseWriter, r *http.Request) { handleBrowseOpen(w, r, client, home) })
 	mux.HandleFunc("/settings", func(w http.ResponseWriter, r *http.Request) { handleBrowseSettings(w, r, home) })
+	mux.HandleFunc("/quit", func(w http.ResponseWriter, r *http.Request) {
+		handleBrowseQuit(w, r, interactive, func() { _ = srv.Close() })
+	})
 	mux.HandleFunc("/radar", func(w http.ResponseWriter, r *http.Request) { handleBrowseRadar(w, r, client, home) })
 	mux.HandleFunc("/radar/save", func(w http.ResponseWriter, r *http.Request) { handleBrowseRadarSave(w, r, home) })
 	mux.HandleFunc("/thread", func(w http.ResponseWriter, r *http.Request) { handleBrowseThread(w, r, client, home) })
@@ -136,12 +137,56 @@ func runBrowse(argv []string) {
 
 	openURL := fmt.Sprintf("http://%s%s", ln.Addr().String(), startPath)
 	fmt.Printf("content browse -- open %s  (Ctrl+C to stop)\n", openURL)
-	if os.Getenv("CONTENT_BROWSE_LISTEN") == "" {
+	if interactive {
 		go openBrowser(openURL)
 	}
-	if err := http.Serve(ln, mux); err != nil {
+	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
+	}
+}
+
+// listenBrowse binds CONTENT_BROWSE_LISTEN when set (services and wrappers),
+// or tries the friendly local port 127.0.0.1:8787 first for double-click runs
+// so bookmarks keep working across restarts, falling back to any free port.
+func listenBrowse() (net.Listener, error) {
+	if v := os.Getenv("CONTENT_BROWSE_LISTEN"); v != "" {
+		return net.Listen("tcp", v)
+	}
+	if ln, err := net.Listen("tcp", "127.0.0.1:8787"); err == nil {
+		return ln, nil
+	}
+	return net.Listen("tcp", "127.0.0.1:0")
+}
+
+func isLoopbackRemote(remoteAddr string) bool {
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		host = remoteAddr
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
+}
+
+func handleBrowseQuit(w http.ResponseWriter, r *http.Request, interactive bool, shutdown func()) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !interactive || !isLoopbackRemote(r.RemoteAddr) {
+		http.Error(w, "quit is only available in local interactive mode", http.StatusForbidden)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	fmt.Fprint(w, `<!doctype html><html><head><meta charset="utf-8"><title>threadkeep stopped</title><style>body{font-family:sans-serif;max-width:520px;margin:4rem auto;padding:1rem;background:#111;color:#eee;text-align:center}p{color:#aaa}</style></head><body><h1>Threadkeep stopped</h1><p>You can safely close this browser tab.</p></body></html>`)
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	if shutdown != nil {
+		go func() {
+			time.Sleep(150 * time.Millisecond)
+			shutdown()
+		}()
 	}
 }
 

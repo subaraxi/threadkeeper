@@ -1,58 +1,79 @@
-# threadkeep
+# Threadkeep
 
-A lightweight, zero-dependency Go desktop/local-web app for calmly browsing, filtering, and archiving imageboard threads offline.
+A fast, lightweight local app for calmly browsing, filtering, and saving imageboard threads offline — **no terminal, no coding, and no browser extensions needed**.
 
-No terminal needed for daily use: launch `threadkeep` (or double-click `threadkeep.exe` on Windows) and your browser opens automatically to a clean local dashboard.
+Everything runs locally on your own computer (`http://127.0.0.1:8787/home`).
 
-## Features
+---
 
-- **Add any board or site URL (`/home`)**: Add any board slug (`an`, `mu`, `p`, `lit`, `diy`, ...) or paste any compatible imageboard URL (`https://lainchan.org/tech/`), or start from one-click **Starter Packs**.
-- **Paste URL / Quick Open bar**: Jump directly to any board/thread or save a thread offline in one click.
-- **Offline "Highlights Only" mode (`/thread`)**: Filter long threads down to the OP, most-replied posts, and highest-centrality posts using built-in offline reply-tree + TextRank scoring (zero external APIs).
-- **Topic Radar (`/radar`)**: Watch favorite keywords across all your active boards in one unified catalog grid while respecting your blocklist.
-- **Offline Time Capsule (`Keep offline`)**: Save any thread as a complete self-contained offline folder (`index.html` + relative `media/` files + clickable reply tree) that opens forever in any browser with no internet.
-- **Saved Gallery with Lightbox & Filters (`/saved`)**: Browse saved images, videos, threads, and offline capsules with type chips, folder pills, live search, and a full-screen keyboard lightbox (`←`, `→`, `Esc`).
-- **In-browser Settings (`/settings`)**: Configure save folder, Dark/Light theme, live auto-refresh, video autoplay, and an optional **Calm reading pace** break reminder.
-- **CLI power tools**: `threadkeep archive`, `threadkeep review`, `threadkeep stats`, and `threadkeep cluster` (offline TF-IDF + TextRank transcript clustering).
+## Download & Run (No Coding Needed)
 
-## Quick Start
+Download the latest ready-to-run file for your system from the **[Releases page](https://github.com/subaraxi/threadkeeper/releases/latest)**.
 
-Double-click the binary for your OS, or run:
+### Windows
+1. Download **`threadkeep-windows-amd64.zip`** from [Releases](https://github.com/subaraxi/threadkeeper/releases/latest).
+2. Right-click the zip file and choose **Extract All...**.
+3. Open the extracted folder and double-click **`threadkeep.exe`**.
+4. Your browser opens automatically to **`http://127.0.0.1:8787/home`**.
 
-```sh
-./threadkeep
-```
+> **Windows SmartScreen note:** Because Threadkeep is a free, unsigned open-source app, Windows may show *"Windows protected your PC"* on the first launch. Click **More info** → **Run anyway**.
 
-Your browser opens to `http://127.0.0.1:<port>/home`. Press `Ctrl+C` (or close the window) to stop.
+**To stop Threadkeep:** Open **Settings** inside Threadkeep and click **Stop threadkeep** (or close the small Threadkeep window).
 
-## Build & Release
+### Linux
+1. Download **`threadkeep-linux-amd64.tar.gz`** from [Releases](https://github.com/subaraxi/threadkeeper/releases/latest) and extract it.
+2. **Run directly:** double-click **`threadkeep`** (or run `./threadkeep` in the extracted folder) — your browser opens automatically to **`http://127.0.0.1:8787/home`**.
+3. **Optional — add Threadkeep to your Applications menu (no `sudo` needed):**
+   ```sh
+   ./install-desktop.sh
+   ```
+   After that, launch **Threadkeep** from your normal app menu like any desktop app. To remove it later (keeping your saved files), run `./uninstall.sh`.
 
-Requires Go 1.22+ (standard library only, no external dependencies).
+### macOS
+1. Download **`threadkeep-macos-arm64.tar.gz`** (Apple Silicon M1/M2/M3/M4) or **`threadkeep-macos-amd64.tar.gz`** (Intel) from [Releases](https://github.com/subaraxi/threadkeeper/releases/latest).
+2. Extract it and run `./threadkeep` — your browser opens automatically.
+
+---
+
+## What You Can Do (All Inside the Browser)
+
+- **Add any board or site (`/home`)**: Type any board name (`an`, `mu`, `p`, `lit`, `diy`, ...) or paste any compatible imageboard URL (`https://lainchan.org/tech/`), or pick a one-click **Starter Pack**.
+- **Paste URL / Quick Open bar**: Open any board or thread — or archive a thread offline — right from the top bar.
+- **Offline "Highlights Only" (`/thread`)**: Trim long threads down to the OP, most-replied posts, and most substantive posts with one click (100% offline, no external APIs).
+- **Topic Radar (`/radar`)**: Save keywords and see every matching live thread across all your boards in one grid, while still honoring your blocklist.
+- **Offline Time Capsule (`Keep offline`)**: Save a complete thread as a standalone offline folder (`index.html` + local `media/` files + clickable reply links) that opens in any browser forever with no internet.
+- **Saved Gallery & Lightbox (`/saved`)**: Filter saved files by **Images / Videos / Threads / Capsules** or folder, search titles and post notes, and view media full-screen with keyboard arrows (`←`, `→`, `Esc`).
+- **Settings (`/settings`)**: Pick your save folder, switch **Dark / Light** theme, toggle live auto-refresh, toggle video autoplay, set a gentle **Calm reading pace** break reminder, or stop the app cleanly.
+
+---
+
+## Build from Source (Developers)
+
+Requires Go 1.22+ (standard library only, zero external packages).
 
 ```sh
 make build
+./threadkeep
 ```
 
-Run leak audit, `go vet`, formatting check, and full uncached tests:
+Run hygiene audit, `go vet`, formatting check, and uncached tests:
 
 ```sh
 make test
 ```
 
-Build cross-platform single-file binaries (`dist/` for Linux, Windows, and macOS):
+Cross-compile binaries for Linux, Windows, and macOS into `dist/`:
 
 ```sh
 make release
 ```
 
-## Optional Environment Variables
-
-Everything above works from the browser UI. For headless servers or managed setups, environment variables take precedence:
+### Optional Environment Variables (Servers / Advanced Setups)
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `CONTENT_BROWSE_LISTEN` | `127.0.0.1:0` | Fixed listen address (e.g. `127.0.0.1:8090`). Disables auto-opening a browser. |
+| `CONTENT_BROWSE_LISTEN` | `127.0.0.1:8787` (falls back to random port) | Fixed listen address (e.g. `127.0.0.1:8090`). Disables auto-open browser and `/quit`. |
 | `CONTENT_NO_OPEN` | unset | Set to `1` to skip auto-opening the browser on startup. |
-| `CONTENT_BOARDS` | user `boards.json` (or `g,adv,wg`) | Comma-separated board slugs overriding the `/home` board list. |
-| `CONTENT_SAVE_ROOT` | user `settings.json` (or `~/.local/share/threadkeep`) | Directory where saved threads, capsules, images, and logs are stored. |
-| `CONTENT_REQUIRE_MOUNT` | unset | Set to `1` to refuse writes when `CONTENT_SAVE_ROOT` is not a mounted filesystem (useful for external drives or encrypted volumes). |
+| `CONTENT_BOARDS` | user `boards.json` (or `g,adv,wg`) | Comma-separated board slugs overriding `/home`. |
+| `CONTENT_SAVE_ROOT` | user `settings.json` (or `~/.local/share/threadkeep`) | Override save folder for threads, capsules, and downloads. |
+| `CONTENT_REQUIRE_MOUNT` | unset | Set to `1` to refuse writes when `CONTENT_SAVE_ROOT` is not a mounted filesystem (external drives or encrypted volumes). |
