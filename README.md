@@ -77,3 +77,7 @@ make release
 | `CONTENT_BOARDS` | user `boards.json` (or `g,adv,wg`) | Comma-separated board slugs overriding `/home`. |
 | `CONTENT_SAVE_ROOT` | user `settings.json` (or `~/.local/share/threadkeep`) | Override save folder for threads, capsules, and downloads. |
 | `CONTENT_REQUIRE_MOUNT` | unset | Set to `1` to refuse writes when `CONTENT_SAVE_ROOT` is not a mounted filesystem (external drives or encrypted volumes). |
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
