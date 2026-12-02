@@ -1,0 +1,16 @@
+[Unit]
+Description=threadkeep browse -- local web UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=%h/.local/bin
+Environment=CONTENT_BROWSE_LISTEN=127.0.0.1:8090
+Environment=CONTENT_BOARDS=g,adv,wg
+Environment=CONTENT_SAVE_ROOT=%h/.local/share/threadkeep
+ExecStart=%h/.local/bin/threadkeep browse
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
