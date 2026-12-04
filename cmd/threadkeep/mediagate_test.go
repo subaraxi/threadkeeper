@@ -120,7 +120,7 @@ func TestSaveExplainsRateLimiting(t *testing.T) {
 	}))
 	defer origin.Close()
 
-	_, err := downloadForSave(origin.Client(), origin.URL+"/gif/1.webm")
+	_, err := downloadForSave(origin.Client(), origin.URL+"/wsg/1.webm")
 	if err == nil {
 		t.Fatal("a 429 was reported as success")
 	}

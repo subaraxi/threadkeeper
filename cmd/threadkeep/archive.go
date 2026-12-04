@@ -83,13 +83,13 @@ func parseThreadURL(src, defaultBoard string) (ThreadRef, error) {
 	}
 
 	if m := threadShapeRe.FindStringSubmatch(u.Path); m != nil {
-		if isNSFWBoard(u.Host, m[1]) {
+		if isNSFWSlug(m[1]) {
 			return ThreadRef{}, errNSFWBoard(m[1])
 		}
 		return buildThreadRef(u, m[1], m[2], "thread"), nil
 	}
 	if m := resShapeRe.FindStringSubmatch(u.Path); m != nil {
-		if isNSFWBoard(u.Host, m[1]) {
+		if isNSFWSlug(m[1]) {
 			return ThreadRef{}, errNSFWBoard(m[1])
 		}
 		return buildThreadRef(u, m[1], m[2], "res"), nil
