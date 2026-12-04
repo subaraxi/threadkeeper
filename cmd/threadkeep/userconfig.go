@@ -180,7 +180,7 @@ func loadUserBoards(home string) ([]savedBoard, bool) {
 	for _, entry := range raw {
 		h := strings.ToLower(strings.TrimSpace(entry.Host))
 		sl := strings.TrimSpace(entry.Slug)
-		if h == "" || !boardSlugRe.MatchString(sl) || isNSFWBoard(h, sl) {
+		if h == "" || !boardSlugRe.MatchString(sl) || isNSFWSlug(sl) {
 			continue
 		}
 		key := h + "/" + sl
@@ -199,7 +199,7 @@ func saveUserBoards(home string, boards []savedBoard) error {
 	for _, entry := range boards {
 		h := strings.ToLower(strings.TrimSpace(entry.Host))
 		sl := strings.TrimSpace(entry.Slug)
-		if h == "" || !boardSlugRe.MatchString(sl) || isNSFWBoard(h, sl) {
+		if h == "" || !boardSlugRe.MatchString(sl) || isNSFWSlug(sl) {
 			continue
 		}
 		key := h + "/" + sl

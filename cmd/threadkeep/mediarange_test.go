@@ -44,7 +44,7 @@ func TestWholeFileRangeFillsTheCache(t *testing.T) {
 	defer origin.Close()
 
 	dir := t.TempDir()
-	mediaURL := origin.URL + "/gif/1786819793950353.webm"
+	mediaURL := origin.URL + "/wsg/1786819793950353.webm"
 	target := "/img?url=" + strings.ReplaceAll(mediaURL, ":", "%3A")
 
 	play := func() *httptest.ResponseRecorder {
@@ -89,7 +89,7 @@ func TestSeekRangeIsPassedThroughAndNotCached(t *testing.T) {
 	defer origin.Close()
 
 	dir := t.TempDir()
-	mediaURL := origin.URL + "/gif/999.webm"
+	mediaURL := origin.URL + "/wsg/999.webm"
 	r := httptest.NewRequest(http.MethodGet,
 		"/img?url="+strings.ReplaceAll(mediaURL, ":", "%3A"), nil)
 	r.Header.Set("Range", "bytes=20000-")
@@ -113,7 +113,7 @@ func TestSeekRangeIsPassedThroughAndNotCached(t *testing.T) {
 // Videos must not preload. A thread of twenty of them would otherwise start
 // twenty downloads on one slow link the instant the page opens.
 func TestVideosDoNotPreload(t *testing.T) {
-	ref := ThreadRef{Board: "gif", ID: "1"}
+	ref := ThreadRef{Board: "wsg", ID: "1"}
 	got := renderPostMedia(ref, Post{No: 1, Tim: 1786819793950353, Ext: ".webm"}, map[string]bool{})
 	if !strings.Contains(got, `preload="none"`) {
 		t.Errorf("video does not set preload=none: %s", got)
@@ -145,7 +145,7 @@ func TestThreadShowsFullSizePictures(t *testing.T) {
 // A video gets the thumbnail as its poster: something to look at, and a frame
 // to click, without downloading the video to find out what is in it.
 func TestVideoHasAPoster(t *testing.T) {
-	ref := ThreadRef{Board: "gif", ID: "1"}
+	ref := ThreadRef{Board: "wsg", ID: "1"}
 	got := renderPostMedia(ref, Post{No: 1, Tim: 1786819793950353, Ext: ".webm"}, map[string]bool{})
 	if !strings.Contains(got, "poster=") {
 		t.Errorf("video has no poster frame: %s", got)
@@ -158,7 +158,7 @@ func TestVideoHasAPoster(t *testing.T) {
 // Hosts other than 4chan have no confirmed thumbnail path, so they must get
 // the full file rather than a guessed URL that 404s on every picture.
 func TestNonFourchanHostFallsBackToFullImage(t *testing.T) {
-	ref := ThreadRef{Board: "b", ID: "1", JSONURL: "https://example.org/b/res/1.json"}
+	ref := ThreadRef{Board: "g", ID: "1", JSONURL: "https://example.org/g/res/1.json"}
 	got := renderPostMedia(ref, Post{No: 1, Tim: 123, Ext: ".jpg"}, map[string]bool{})
 	if strings.Contains(got, "/src/123.jpg") == false {
 		t.Errorf("non-4chan host did not get its own full-image URL: %s", got)

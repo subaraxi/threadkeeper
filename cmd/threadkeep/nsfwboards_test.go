@@ -42,6 +42,12 @@ func TestNSFWURLs(t *testing.T) {
 		"https://i.4cdn.org/gif/1234.webm",
 		"https://is2.4chan.org/aco/1.jpg",
 		"https://i.4cdn.org/%62/1.jpg",
+		// Same slugs on other imageboards are blocked too.
+		"https://lainchan.org/b/res/1.html",
+		"https://example.org/pol/",
+		"https://example.org/hc/catalog.json",
+		"https://example.org/gif/src/1.webm",
+		"http://127.0.0.1:8080/aco/thread/1",
 	}
 	for _, u := range blocked {
 		if !isNSFWURL(u) {
@@ -51,8 +57,12 @@ func TestNSFWURLs(t *testing.T) {
 	allowed := []string{
 		"https://boards.4chan.org/g/thread/1",
 		"https://i.4cdn.org/wg/1.jpg",
-		"https://lainchan.org/b/res/1.html", // other sites' /b/ is a different board
-		"https://example.org/pol/",
+		"https://lainchan.org/tech/res/1.html",
+		"https://example.org/wsg/src/1.webm",
+		"https://example.org/",
+		"https://example.org/bb/",   // not an exact slug match
+		"https://example.org/gifs/", // not an exact slug match
+		"not a url",
 	}
 	for _, u := range allowed {
 		if isNSFWURL(u) {
@@ -78,8 +88,22 @@ func TestNSFWParsersRefuse(t *testing.T) {
 			}
 		}
 	}
-	if _, err := parseThreadURL("https://lainchan.org/b/res/1.html", ""); err != nil {
-		t.Errorf("non-4chan /b/ refused: %v", err)
+	for _, s := range allNSFWSlugs {
+		if _, err := parseThreadURL("https://lainchan.org/"+s+"/res/1.html", ""); err == nil {
+			t.Errorf("parseThreadURL accepted /%s/ on another site", s)
+		}
+		if _, err := parseThreadURL("https://example.org/prefix/"+s+"/thread/1", ""); err == nil {
+			t.Errorf("parseThreadURL accepted /%s/ under a path prefix", s)
+		}
+		if _, _, err := parseBoardURL("https://lainchan.org/" + s + "/catalog.html"); err == nil {
+			t.Errorf("parseBoardURL accepted /%s/ on another site", s)
+		}
+		if _, err := parseBoardInput("https://lainchan.org/" + s + "/"); err == nil {
+			t.Errorf("parseBoardInput accepted /%s/ on another site", s)
+		}
+	}
+	if _, err := parseThreadURL("https://lainchan.org/tech/res/1.html", ""); err != nil {
+		t.Errorf("SFW board on another site refused: %v", err)
 	}
 }
 
@@ -100,6 +124,16 @@ func TestNSFWNetworkRefusedWithoutRequest(t *testing.T) {
 	req, _ := http.NewRequest("GET", "https://i.4cdn.org/hc/1.jpg", nil)
 	if _, err := fetchMedia(client, req); err == nil {
 		t.Error("fetchMedia allowed /hc/")
+	}
+	// Other sites.
+	if _, err := fetchThread(client, ThreadRef{Board: "b", ID: "1", JSONURL: "https://lainchan.org/b/res/1.json"}); err == nil {
+		t.Error("fetchThread allowed another site's /b/")
+	}
+	if _, err := fetchCatalog(client, "lainchan.org", "pol"); err == nil {
+		t.Error("fetchCatalog allowed another site's /pol/")
+	}
+	if _, err := downloadImage(client, "https://example.org/gif/src/1.webm"); err == nil {
+		t.Error("downloadImage allowed another site's /gif/")
 	}
 }
 
@@ -186,5 +220,45 @@ func TestNSFWDroppedFromSavedConfigAndEnv(t *testing.T) {
 		if isNSFWSlug(b.Slug) {
 			t.Fatalf("activeBoards kept %s", b.Slug)
 		}
+	}
+}
+
+// A URL that looks fine but redirects into a blocked board must not be
+// followed, by any of the program's HTTP clients.
+func TestNSFWRedirectRefused(t *testing.T) {
+	nsfwHits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/g/"):
+			http.Redirect(w, r, "/b/thread/1.json", http.StatusFound)
+		case strings.HasPrefix(r.URL.Path, "/wsg/"):
+			http.Redirect(w, r, "/gif/src/1.webm", http.StatusFound)
+		case strings.HasPrefix(r.URL.Path, "/tech/thread/"):
+			http.Redirect(w, r, "/tech/ok.json", http.StatusFound)
+		case r.URL.Path == "/tech/ok.json":
+			w.Write([]byte(`{"posts":[]}`))
+		default:
+			nsfwHits++
+			w.Write([]byte(`{"posts":[]}`))
+		}
+	}))
+	defer srv.Close()
+
+	apiClient := &http.Client{CheckRedirect: refuseNSFWRedirect}
+	if _, err := fetchThread(apiClient, ThreadRef{Board: "g", ID: "1", JSONURL: srv.URL + "/g/thread/1.json"}); err == nil {
+		t.Error("fetchThread followed a redirect into /b/")
+	}
+	mc := mediaHTTPClient()
+	req, _ := http.NewRequest("GET", srv.URL+"/wsg/src/1.webm", nil)
+	if resp, err := fetchMedia(mc, req); err == nil {
+		resp.Body.Close()
+		t.Error("fetchMedia followed a redirect into /gif/")
+	}
+	if nsfwHits != 0 {
+		t.Fatalf("a blocked board was requested %d times via redirect", nsfwHits)
+	}
+	// Redirects that stay on SFW boards still work.
+	if _, err := fetchThread(apiClient, ThreadRef{Board: "tech", ID: "1", JSONURL: srv.URL + "/tech/thread/1.json"}); err != nil {
+		t.Errorf("SFW redirect refused: %v", err)
 	}
 }
