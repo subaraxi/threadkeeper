@@ -64,6 +64,9 @@ func parseBoardURL(src string) (host, board string, err error) {
 	if m == nil {
 		return "", "", fmt.Errorf("couldn't find a board name in %q", src)
 	}
+	if isNSFWBoard(u.Host, m[1]) {
+		return "", "", errNSFWBoard(m[1])
+	}
 	return u.Host, m[1], nil
 }
 
@@ -136,7 +139,7 @@ func activeBoards() []curatedBoard {
 	seen := map[string]bool{}
 	for _, part := range strings.Split(raw, ",") {
 		slug := strings.TrimSpace(part)
-		if slug == "" || seen[slug] || !boardSlugRe.MatchString(slug) {
+		if slug == "" || seen[slug] || !boardSlugRe.MatchString(slug) || isNSFWSlug(slug) {
 			continue
 		}
 		seen[slug] = true
@@ -149,6 +152,9 @@ func activeBoards() []curatedBoard {
 }
 
 func fetchCatalog(client *http.Client, host, board string) ([]catalogThread, error) {
+	if isNSFWBoard(host, board) || isNSFWURL(catalogJSONURL(host, board)) {
+		return nil, errNSFWBoard(board)
+	}
 	req, err := http.NewRequest(http.MethodGet, catalogJSONURL(host, board), nil)
 	if err != nil {
 		return nil, err
