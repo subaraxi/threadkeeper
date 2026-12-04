@@ -76,7 +76,7 @@ func runBrowse(argv []string) {
 	usageRec = newUsageRecorder(home)
 	go usageRec.Run()
 
-	client := &http.Client{Timeout: 20 * time.Second}
+	client := &http.Client{Timeout: 20 * time.Second, CheckRedirect: refuseNSFWRedirect}
 	// Media (images/video) is fundamentally larger and slower to fetch than
 	// the JSON API calls above share this client's timeout with -- conflating
 	// the two was a real bug (2026-07-24): on a slow upstream link, legitimate
@@ -665,7 +665,7 @@ func handleBrowseCatalog(w http.ResponseWriter, r *http.Request, client *http.Cl
 		http.Error(w, "missing host/board", 400)
 		return
 	}
-	if isNSFWBoard(host, board) {
+	if isNSFWSlug(board) {
 		http.Error(w, errNSFWBoard(board).Error(), http.StatusForbidden)
 		return
 	}
@@ -1688,6 +1688,7 @@ const browsePageFooterPlain = `</body></html>`
 // on how long the bytes themselves may take to arrive.
 func mediaHTTPClient() *http.Client {
 	return &http.Client{
+		CheckRedirect: refuseNSFWRedirect,
 		Transport: &http.Transport{
 			Proxy:                 http.ProxyFromEnvironment,
 			DialContext:           (&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}).DialContext,

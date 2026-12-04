@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 )
@@ -10,11 +12,11 @@ import (
 // groups on 4chan's front page). They are not part of this tool: they cannot
 // be added, opened, browsed, archived, watched or have their media fetched,
 // whether by typing a slug, pasting a URL, CONTENT_BOARDS, an old
-// boards.json, or a hand-built /img?url=. There is deliberately no setting to
-// turn this off.
+// boards.json, a hand-built /img?url=, or a redirect. There is deliberately
+// no setting to turn this off.
 //
-// Only applies to 4chan's own hosts and CDNs: the same slug on another
-// imageboard is a different board.
+// The slugs are blocked on every site, not only 4chan: on other imageboards
+// these names are overwhelmingly used for the same kind of board.
 var nsfwBoards = map[string]string{
 	// Misc. (NSFW)
 	"b":    "Random",
@@ -45,48 +47,38 @@ func isNSFWSlug(slug string) bool {
 	return ok
 }
 
-// isFourchanHost covers the board hosts (fourchanHosts) and every 4chan CDN
-// (a.4cdn.org for JSON, i.4cdn.org / is2.4chan.org etc. for media).
-func isFourchanHost(host string) bool {
-	h := strings.ToLower(strings.TrimSuffix(host, "."))
-	if i := strings.LastIndex(h, ":"); i >= 0 && !strings.Contains(h[i:], "]") {
-		h = h[:i]
-	}
-	if fourchanHosts[h] {
-		return true
-	}
-	for _, d := range []string{"4chan.org", "4channel.org", "4cdn.org"} {
-		if h == d || strings.HasSuffix(h, "."+d) {
-			return true
-		}
-	}
-	return false
-}
-
-// isNSFWBoard reports whether host+slug is one of 4chan's NSFW boards.
-func isNSFWBoard(host, slug string) bool {
-	return isFourchanHost(host) && isNSFWSlug(slug)
-}
-
-// isNSFWURL reports whether a URL points into a 4chan NSFW board: a page,
-// catalog, JSON API URL or media file. Every 4chan URL shape this tool uses
-// starts its path with the board slug.
+// isNSFWURL reports whether a URL points into one of nsfwBoards on any site:
+// a board page, catalog, thread, JSON API URL or media file. Every URL this
+// tool builds or accepts for a board (/<board>/, /<board>/catalog.json,
+// /<board>/thread/<id>, /<board>/res/<id>.html, /<board>/src/<file>, and
+// 4chan's a.4cdn.org / i.4cdn.org equivalents) starts its path with the
+// board slug, so the first path segment is the board.
 func isNSFWURL(raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" {
 		return false
 	}
-	if !isFourchanHost(u.Host) {
-		return false
-	}
 	seg := strings.TrimPrefix(u.EscapedPath(), "/")
-	if unesc, err := url.PathUnescape(seg); err == nil {
-		seg = unesc
-	}
 	if i := strings.Index(seg, "/"); i >= 0 {
 		seg = seg[:i]
 	}
+	if unesc, err := url.PathUnescape(seg); err == nil {
+		seg = unesc
+	}
 	return isNSFWSlug(seg)
+}
+
+// refuseNSFWRedirect is every HTTP client's CheckRedirect: without it, a URL
+// that passed isNSFWURL could still land on a blocked board by redirecting
+// there. Otherwise behaves like net/http's default (stop after 10 hops).
+func refuseNSFWRedirect(req *http.Request, via []*http.Request) error {
+	if isNSFWURL(req.URL.String()) {
+		return errNSFWURL
+	}
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	return nil
 }
 
 // errNSFWBoard is the one message every refusal uses.

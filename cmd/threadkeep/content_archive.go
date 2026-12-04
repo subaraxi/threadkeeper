@@ -121,7 +121,7 @@ func runArchive(argv []string) {
 	out := bufio.NewWriter(os.Stdout)
 	defer out.Flush()
 
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := &http.Client{Timeout: 15 * time.Second, CheckRedirect: refuseNSFWRedirect}
 
 	if args.HasWatch {
 		runWatch(client, out, ref, args.Watch, args, home)

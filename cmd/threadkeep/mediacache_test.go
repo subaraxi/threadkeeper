@@ -53,7 +53,7 @@ func TestInterruptedLoadDoesNotPoisonTheCache(t *testing.T) {
 	defer origin.Close()
 
 	dir := t.TempDir()
-	mediaURL := origin.URL + "/gif/123.webm"
+	mediaURL := origin.URL + "/wsg/123.webm"
 	cachePath := cachePathFor(dir, mediaURL)
 
 	resp, err := http.Get(mediaURL)
@@ -95,7 +95,7 @@ func TestCacheStillFillsWhenTheBrowserLeaves(t *testing.T) {
 	defer origin.Close()
 
 	dir := t.TempDir()
-	mediaURL := origin.URL + "/gif/456.webm"
+	mediaURL := origin.URL + "/wsg/456.webm"
 	cachePath := cachePathFor(dir, mediaURL)
 
 	resp, err := http.Get(mediaURL)
@@ -125,7 +125,7 @@ func TestShortOriginResponseIsNotCached(t *testing.T) {
 	defer origin.Close()
 
 	dir := t.TempDir()
-	mediaURL := origin.URL + "/gif/789.webm"
+	mediaURL := origin.URL + "/wsg/789.webm"
 	cachePath := cachePathFor(dir, mediaURL)
 
 	resp, err := http.Get(mediaURL)
@@ -150,7 +150,7 @@ func TestCompleteCopyIsCached(t *testing.T) {
 	defer origin.Close()
 
 	dir := t.TempDir()
-	mediaURL := origin.URL + "/gif/abc.webm"
+	mediaURL := origin.URL + "/wsg/abc.webm"
 	cachePath := cachePathFor(dir, mediaURL)
 
 	resp, err := http.Get(mediaURL)
@@ -205,7 +205,7 @@ func TestMediaClientDoesNotCapDownloadTime(t *testing.T) {
 	defer origin.Close()
 
 	dir := t.TempDir()
-	mediaURL := origin.URL + "/gif/slow.webm"
+	mediaURL := origin.URL + "/wsg/slow.webm"
 	r := httptest.NewRequest(http.MethodGet,
 		"/img?url="+strings.ReplaceAll(mediaURL, ":", "%3A"), nil)
 	r.Header.Set("Range", "bytes=0-")
