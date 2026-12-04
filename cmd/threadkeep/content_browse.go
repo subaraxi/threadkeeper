@@ -39,6 +39,10 @@ func runBrowse(argv []string) {
 	startPath := "/home"
 	if len(argv) >= 1 {
 		target := argv[0]
+		if isNSFWURL(target) {
+			fmt.Fprintf(os.Stderr, "error: %v\n", errNSFWURL)
+			os.Exit(1)
+		}
 		// Decide the starting page the same way the CLI argument always
 		// has -- try a thread URL first (parseThreadURL, archive.go), fall
 		// back to a board/catalog URL. Once the server's running both
@@ -661,6 +665,10 @@ func handleBrowseCatalog(w http.ResponseWriter, r *http.Request, client *http.Cl
 		http.Error(w, "missing host/board", 400)
 		return
 	}
+	if isNSFWBoard(host, board) {
+		http.Error(w, errNSFWBoard(board).Error(), http.StatusForbidden)
+		return
+	}
 
 	usageRec.Catalog(board)
 
@@ -913,6 +921,10 @@ func handleBrowseImg(w http.ResponseWriter, r *http.Request, client *http.Client
 	u, err := url.Parse(mediaURL)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
 		http.Error(w, "bad url", 400)
+		return
+	}
+	if isNSFWURL(mediaURL) {
+		http.Error(w, errNSFWURL.Error(), http.StatusForbidden)
 		return
 	}
 
@@ -1190,6 +1202,10 @@ func handleBrowseSave(w http.ResponseWriter, r *http.Request, client *http.Clien
 	u, err := url.Parse(mediaURL)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
 		http.Error(w, "bad url", 400)
+		return
+	}
+	if isNSFWURL(mediaURL) || isNSFWSlug(board) {
+		http.Error(w, errNSFWURL.Error(), http.StatusForbidden)
 		return
 	}
 	// Checked before spending a download on it. A locked storage means this save

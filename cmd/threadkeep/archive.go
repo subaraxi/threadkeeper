@@ -75,13 +75,23 @@ var resShapeRe = regexp.MustCompile(`/([a-zA-Z0-9_]+)/res/(\d+)\.html`)
 func parseThreadURL(src, defaultBoard string) (ThreadRef, error) {
 	u, err := url.Parse(src)
 	if err != nil || u.Host == "" {
+		// A bare id is always on real 4chan.
+		if isNSFWSlug(defaultBoard) {
+			return ThreadRef{}, errNSFWBoard(defaultBoard)
+		}
 		return ThreadRef{Board: defaultBoard, ID: src}, nil
 	}
 
 	if m := threadShapeRe.FindStringSubmatch(u.Path); m != nil {
+		if isNSFWBoard(u.Host, m[1]) {
+			return ThreadRef{}, errNSFWBoard(m[1])
+		}
 		return buildThreadRef(u, m[1], m[2], "thread"), nil
 	}
 	if m := resShapeRe.FindStringSubmatch(u.Path); m != nil {
+		if isNSFWBoard(u.Host, m[1]) {
+			return ThreadRef{}, errNSFWBoard(m[1])
+		}
 		return buildThreadRef(u, m[1], m[2], "res"), nil
 	}
 	return ThreadRef{}, fmt.Errorf("couldn't find a board/thread id in %q", src)
@@ -102,6 +112,9 @@ func fetchThread(client *http.Client, ref ThreadRef) ([]byte, error) {
 	target := ref.JSONURL
 	if target == "" {
 		target = fmt.Sprintf("https://a.4cdn.org/%s/thread/%s.json", ref.Board, ref.ID)
+	}
+	if isNSFWURL(target) {
+		return nil, errNSFWURL
 	}
 
 	req, err := http.NewRequest(http.MethodGet, target, nil)
@@ -169,6 +182,9 @@ func imageURL(ref ThreadRef, im imageRef) string {
 }
 
 func downloadImage(client *http.Client, imgURL string) ([]byte, error) {
+	if isNSFWURL(imgURL) {
+		return nil, errNSFWURL
+	}
 	req, err := http.NewRequest(http.MethodGet, imgURL, nil)
 	if err != nil {
 		return nil, err

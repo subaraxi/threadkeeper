@@ -180,7 +180,7 @@ func loadUserBoards(home string) ([]savedBoard, bool) {
 	for _, entry := range raw {
 		h := strings.ToLower(strings.TrimSpace(entry.Host))
 		sl := strings.TrimSpace(entry.Slug)
-		if h == "" || !boardSlugRe.MatchString(sl) {
+		if h == "" || !boardSlugRe.MatchString(sl) || isNSFWBoard(h, sl) {
 			continue
 		}
 		key := h + "/" + sl
@@ -199,7 +199,7 @@ func saveUserBoards(home string, boards []savedBoard) error {
 	for _, entry := range boards {
 		h := strings.ToLower(strings.TrimSpace(entry.Host))
 		sl := strings.TrimSpace(entry.Slug)
-		if h == "" || !boardSlugRe.MatchString(sl) {
+		if h == "" || !boardSlugRe.MatchString(sl) || isNSFWBoard(h, sl) {
 			continue
 		}
 		key := h + "/" + sl
@@ -220,6 +220,9 @@ func parseBoardInput(raw string) (savedBoard, error) {
 		return savedBoard{}, errors.New("enter a board name (like mu or an) or paste a board URL")
 	}
 	if strings.Contains(s, "://") {
+		if isNSFWURL(s) {
+			return savedBoard{}, errNSFWURL
+		}
 		u, err := url.Parse(s)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
 			return savedBoard{}, errors.New("invalid board URL")
@@ -238,6 +241,9 @@ func parseBoardInput(raw string) (savedBoard, error) {
 	if !boardSlugRe.MatchString(slug) {
 		return savedBoard{}, errors.New("board name must use letters, numbers, or underscores (for example: mu, an, g)")
 	}
+	if isNSFWSlug(slug) {
+		return savedBoard{}, errNSFWBoard(slug)
+	}
 	return savedBoard{Host: "boards.4chan.org", Slug: slug}, nil
 }
 
@@ -252,7 +258,7 @@ func resolvedBoards(home string) []savedBoard {
 		seen := map[string]bool{}
 		for _, part := range strings.Split(raw, ",") {
 			slug := strings.TrimSpace(part)
-			if slug == "" || seen[slug] || !boardSlugRe.MatchString(slug) {
+			if slug == "" || seen[slug] || !boardSlugRe.MatchString(slug) || isNSFWSlug(slug) {
 				continue
 			}
 			seen[slug] = true
