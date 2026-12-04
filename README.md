@@ -10,7 +10,15 @@ Download the latest file from [Releases](https://github.com/subaraxi/threadkeepe
 
 **Linux:** extract `threadkeep-linux-amd64.tar.gz` and run `./threadkeep`. Run `./install-desktop.sh` if you want a Threadkeep icon in your app menu (no `sudo` needed; `./uninstall.sh` removes it).
 
-**macOS:** extract the `arm64` (Apple Silicon) or `amd64` (Intel) archive and run `./threadkeep`.
+**macOS:** download the `arm64` archive for Apple Silicon (M1 and later) or `amd64` for Intel, double-click it to extract, then open Terminal in the new `threadkeep-macos-…` folder and run `./threadkeep`. Your browser opens to `http://127.0.0.1:8787/home`.
+
+The first time, macOS blocks it because the app isn't signed by Apple. To allow it once (it's open source, so you can check the code):
+
+1. When the warning appears, click **Done** (or **Cancel**).
+2. Open **System Settings → Privacy & Security**, scroll down to the message about `threadkeep`, and click **Open Anyway**.
+3. Run `./threadkeep` again and click **Open Anyway** when asked.
+
+Or, from the same folder in Terminal, clear the download flag and run it: `xattr -d com.apple.quarantine threadkeep && ./threadkeep`.
 
 To close the app anytime, click **Stop threadkeep** on the Settings page.
 
