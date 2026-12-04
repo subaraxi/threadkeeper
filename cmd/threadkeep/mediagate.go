@@ -160,6 +160,9 @@ func parseRetryAfter(v string) (time.Duration, bool) {
 
 // fetchMedia is the only way this program talks to a board's media host.
 func fetchMedia(client *http.Client, req *http.Request) (*http.Response, error) {
+	if req.URL != nil && isNSFWURL(req.URL.String()) {
+		return nil, errNSFWURL
+	}
 	gate.acquire()
 	defer gate.done()
 	resp, err := client.Do(req)

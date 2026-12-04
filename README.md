@@ -18,6 +18,8 @@ To close the app anytime, click **Stop threadkeep** on the Settings page.
 
 Add any board (`an`, `mu`, `p`, `g`, ...) or paste a compatible board/thread URL directly from `/home`. Long threads have an offline **Highlights only** toggle, `/radar` watches your keywords across boards while respecting your blocklist, and **Keep offline** saves a full thread (HTML + local media) that works without internet. Saved files live in `/saved` with filters and a keyboard lightbox (`←`, `→`, `Esc`).
 
+4chan's NSFW boards (`/b/`, `/r9k/`, `/pol/`, `/bant/`, `/soc/`, `/s4s/`, `/s/`, `/hc/`, `/hm/`, `/h/`, `/e/`, `/u/`, `/d/`, `/y/`, `/t/`, `/hr/`, `/gif/`, `/aco/`) are not supported: they can't be added, opened, archived, or have their media loaded.
+
 ## Why an app instead of a browser extension?
 
 Browser extensions cannot manage real local folders, build self-contained offline thread archives, or work across every browser without store permissions that can read your other tabs. Threadkeep is one small local program that reads the JSON API directly and serves a clean local page in whichever browser you already use.

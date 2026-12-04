@@ -194,9 +194,17 @@ func handleBrowseOpen(w http.ResponseWriter, r *http.Request, client *http.Clien
 		http.Redirect(w, r, "/home?err="+url.QueryEscape("Paste a thread or board URL, or type a board name like mu"), http.StatusSeeOther)
 		return
 	}
+	if isNSFWURL(raw) {
+		http.Redirect(w, r, "/home?err="+url.QueryEscape(errNSFWURL.Error()), http.StatusSeeOther)
+		return
+	}
 	// Bare board slug (e.g. "an", "/mu/") opens its 4chan catalog directly.
 	if !strings.Contains(raw, "://") {
 		slug := strings.Trim(raw, "/")
+		if isNSFWSlug(slug) {
+			http.Redirect(w, r, "/home?err="+url.QueryEscape(errNSFWBoard(slug).Error()), http.StatusSeeOther)
+			return
+		}
 		if boardSlugRe.MatchString(slug) {
 			q := "host=" + url.QueryEscape("boards.4chan.org") + "&board=" + url.QueryEscape(slug)
 			http.Redirect(w, r, "/catalog?"+q, http.StatusSeeOther)
