@@ -16,6 +16,8 @@ func main() {
 	switch os.Args[1] {
 	case "-h", "--help", "help":
 		usage()
+	case "version", "--version":
+		fmt.Println("threadkeep", currentVersion())
 	case "archive":
 		runArchive(os.Args[2:])
 	case "cluster":
@@ -34,6 +36,7 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "Usage:")
+	fmt.Fprintln(os.Stderr, "  threadkeep version")
 	fmt.Fprintln(os.Stderr, "  threadkeep archive <url-or-id> [board] [--watch N] [--save FILE] [--category NAME] [--attach FILE] [--no-tree] [--top N]")
 	fmt.Fprintln(os.Stderr, "  threadkeep cluster <dir-of-transcripts> --output <dir>")
 	fmt.Fprintln(os.Stderr, "  threadkeep review")
