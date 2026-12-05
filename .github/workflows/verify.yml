@@ -1,0 +1,104 @@
+name: Verify release
+
+# Independently checks a published release on real Windows, macOS and Linux
+# machines: rebuilds it from source with scripts/verify.bat and
+# scripts/verify.sh (each must print MATCH), and installs it through Scoop the
+# way the README says.
+#
+# Runs after every release, on pull requests that change the scripts or the
+# Scoop manifest, and by hand from the Actions tab.
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  pull_request:
+    paths:
+      - scripts/verify.sh
+      - scripts/verify.bat
+      - bucket/**
+      - .github/workflows/verify.yml
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release to check, such as v1.1.3 (default the latest)
+        required: false
+        default: latest
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    # After a release, only check it if the release itself succeeded.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        env:
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+          INPUT: ${{ github.event.inputs.version }}
+        run: |
+          case "${GITHUB_EVENT_NAME}" in
+            workflow_run) v="${RUN_TAG}" ;;
+            workflow_dispatch) v="${INPUT:-latest}" ;;
+            *) v=latest ;;
+          esac
+          case "$v" in latest|v[0-9]*) ;; *) echo "not a release: $v"; exit 1 ;; esac
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  rebuild-unix:
+    needs: pick
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild from source and compare
+        env:
+          VERSION: ${{ needs.pick.outputs.version }}
+        run: sh scripts/verify.sh "$VERSION"
+
+  rebuild-windows:
+    needs: pick
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild from source and compare
+        shell: cmd
+        env:
+          VERSION: ${{ needs.pick.outputs.version }}
+        run: call scripts\verify.bat %VERSION%
+
+  scoop:
+    needs: pick
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          # The runner is an administrator account, which Scoop's installer
+          # refuses unless told otherwise.
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          Join-Path (Resolve-Path ~).Path "scoop\shims" >> $env:GITHUB_PATH
+      - name: Install from this branch's manifest
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: scoop install .\bucket\threadkeep.json
+      - name: Install exactly as the README says
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          scoop bucket add threadkeep https://github.com/subaraxi/threadkeeper
+          scoop install threadkeep/threadkeep
+      - name: Run it
+        shell: pwsh
+        run: |
+          scoop list threadkeep
+          threadkeep help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
