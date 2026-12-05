@@ -1,8 +1,6 @@
-// Agglomerative clustering + cluster naming, ported from rewrite_youtube.py's
-// _cluster_labels/_cluster_name/auto_cluster. No sklearn available in Go, so
-// average-linkage hierarchical clustering is implemented directly (Lance-
-// Williams update for average linkage, O(n^3) worst case -- fine at
-// playlist scale, tens to low hundreds of videos).
+// Agglomerative clustering + cluster naming. Average-linkage hierarchical
+// clustering is implemented directly (Lance-Williams update, O(n^3) worst
+// case -- fine at the scale of tens to low hundreds of transcripts).
 package main
 
 import (
@@ -24,7 +22,7 @@ const (
 // "barely related."
 var thresholdSweep = []float64{0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4}
 
-// Group mirrors rewrite_youtube.py's auto_cluster() return shape.
+// Group is one thematic cluster of transcripts.
 type Group struct {
 	Slug   string
 	Title  string

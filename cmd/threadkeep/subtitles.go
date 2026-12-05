@@ -1,12 +1,7 @@
 // Subtitle/caption text handling: turn raw SRT into one block of plain
 // text, and derive a safe filename stem from a caption file's name.
-//
-// Was youtube.go until 2026-08-18. The YouTube half -- `content yt` and the
-// yt-dlp downloader it shared with `content cluster` -- was removed on
-// request; nothing in this file reaches the network or knows what YouTube
-// is. What survives is format handling, still used by `content cluster`
-// when it reads a folder of .srt files. Ported originally from
-// rewrite_youtube.py's parse_srt/make_stem.
+// Used by `content cluster` when it reads a folder of .srt files. Nothing
+// here reaches the network.
 package main
 
 import (
@@ -19,7 +14,7 @@ import (
 // numbers and timestamp lines are dropped, consecutive duplicate caption
 // lines (a common auto-caption artifact from scrolling captions) are
 // collapsed, and a line that duplicates itself mid-string is trimmed to its
-// second half. Ported from rewrite_youtube.py's parse_srt.
+// second half.
 func parseSRT(text string) string {
 	blocks := blankLineRe.Split(strings.TrimSpace(text), -1)
 
@@ -87,8 +82,7 @@ var stemReplacements = map[string]string{
 // makeStem turns a downloaded filename like "003_Some Title.en.srt" into a
 // clean stem for the output .txt file: strips the autonumber prefix and
 // .en.srt/.srt suffix, swaps fullwidth punctuation for plain ASCII, and
-// drops characters that aren't safe in a filename. Ported from
-// rewrite_youtube.py's make_stem.
+// drops characters that aren't safe in a filename.
 func makeStem(rawName string) string {
 	name := stemPrefixRe.ReplaceAllString(rawName, "")
 	name = stemSuffixRe.ReplaceAllString(name, "")
