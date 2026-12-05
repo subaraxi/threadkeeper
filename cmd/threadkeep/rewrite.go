@@ -1,7 +1,6 @@
-// Extractive summarization, ported from rewrite_youtube.py's _split_sentences/
-// _pagerank/rewrite_group. Real, cited algorithm (TextRank -- Mihalcea &
-// Tarau, 2004) instead of prose generation: these are the transcripts' own
-// sentences, picked and deduped, not paraphrased into new prose.
+// Extractive summarization with TextRank (Mihalcea & Tarau, 2004): the
+// summary is made of the transcripts' own sentences, picked and deduped,
+// never paraphrased into new prose.
 package main
 
 import (
