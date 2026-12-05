@@ -1,13 +1,11 @@
 // content cluster: read a folder of transcripts, TF-IDF +
 // agglomerative-cluster them into thematic groups, TextRank-summarize each
 // group extractively, and write one Zola-style markdown page per group.
-// Ported from rewrite_youtube.py's main(), reusing parseSRT/makeStem from
-// subtitles.go and the clustering/rewrite logic in cluster.go/rewrite.go.
+// Uses parseSRT/makeStem from subtitles.go and the clustering/summary logic
+// in cluster.go/rewrite.go.
 //
-// It used to accept a playlist URL as well and shell out to yt-dlp for the
-// transcripts. That path was removed 2026-08-18 along with `content yt`, so
-// this command is now entirely offline: it reads files that are already on
-// disk and never touches the network.
+// Entirely offline: it reads files that are already on disk and never
+// touches the network.
 package main
 
 import (

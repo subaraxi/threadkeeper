@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please report security problems privately, not in a public issue: open the repository's **Security** tab and click **Report a vulnerability**. Only the maintainer can see the report.
+Please report security problems privately, not in a public issue: open the repository's **Security and quality** tab and click **Report a vulnerability**. Only the maintainer can see the report.
 
 That includes:
 
