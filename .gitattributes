@@ -1,0 +1,4 @@
+# Batch files must keep Windows line endings: cmd.exe can mis-handle
+# labels and goto in a .bat saved with Unix line endings.
+*.bat text eol=crlf
+*.sh text eol=lf

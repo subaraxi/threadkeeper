@@ -2,11 +2,20 @@
 
 A small local app for reading, filtering, and saving imageboard threads offline.
 
+No third-party dependencies: only Go's standard library, so all the code in it is in this repository or in Go itself.
+
 ## Install
 
 Download the latest file from [Releases](https://github.com/subaraxi/threadkeeper/releases/latest).
 
 **Windows:** unzip `threadkeep-windows-amd64.zip` and double-click `threadkeep.exe`. Your browser opens to `http://127.0.0.1:8787/home`. If Windows SmartScreen appears on first run (unsigned open-source app), click *More info* then *Run anyway*.
+
+Or install with [Scoop](https://scoop.sh), which checks the download's hash and keeps it updated:
+
+```
+scoop bucket add threadkeep https://github.com/subaraxi/threadkeeper
+scoop install threadkeep/threadkeep
+```
 
 **Linux:** extract `threadkeep-linux-amd64.tar.gz` and run `./threadkeep`. Run `./install-desktop.sh` if you want a Threadkeep icon in your app menu (no `sudo` needed; `./uninstall.sh` removes it).
 
@@ -21,6 +30,14 @@ The first time, macOS blocks it because the app isn't signed by Apple. To allow 
 Or, from the same folder in Terminal, clear the download flag and run it: `xattr -d com.apple.quarantine threadkeep && ./threadkeep`.
 
 To close the app anytime, click **Stop threadkeep** on the Settings page.
+
+## Verify your download
+
+Every release is built by [this workflow](.github/workflows/release.yml) on GitHub's servers, straight from the public source, never on a personal computer. Two ways to check that the file you have is that build:
+
+- **Checksum:** compare your file against `SHA256SUMS.txt` from the same release (`sha256sum <file>` on Linux, `shasum -a 256 <file>` on macOS, `Get-FileHash <file>` in PowerShell).
+- **Build attestation** (from v1.1.3): with the [GitHub CLI](https://cli.github.com), run `gh attestation verify <file> --repo subaraxi/threadkeeper`. It confirms, with a signature GitHub issues, which commit and workflow produced the file. Works on the downloaded archive or the program inside it.
+- **Rebuild it yourself:** [`scripts/verify.sh`](scripts/verify.sh) (macOS, Linux) or [`scripts/verify.bat`](scripts/verify.bat) (Windows) downloads the release and its source code, builds the source the same way the release was built, and prints **MATCH** if your build is byte-for-byte identical to the released program. It works in a temporary folder that it deletes afterwards and installs nothing. Run `sh verify.sh` or `verify.bat`, optionally followed by a version such as `v1.1.3`. Releases before v1.1.3 also need `git`.
 
 ## What it does
 
