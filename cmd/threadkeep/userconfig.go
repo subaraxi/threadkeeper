@@ -20,6 +20,7 @@ type userSettings struct {
 	AutoplayVideo  *bool  `json:"autoplay_video,omitempty"`  // default false (saves bandwidth)
 	FocusMinutes   int    `json:"focus_minutes,omitempty"`   // 0 = off, >0 = gentle reminder
 	PacksDismissed bool   `json:"packs_dismissed,omitempty"` // hides first-run pack banner
+	UpdateCheck    *bool  `json:"update_check,omitempty"`    // default true; see updatecheck.go
 }
 
 type savedBoard struct {
@@ -131,6 +132,13 @@ func (s userSettings) autoRefreshEnabled() bool {
 		return true
 	}
 	return *s.AutoRefresh
+}
+
+func (s userSettings) updateCheckEnabled() bool {
+	if s.UpdateCheck == nil {
+		return true
+	}
+	return *s.UpdateCheck
 }
 
 func (s userSettings) autoplayEnabled() bool {

@@ -86,6 +86,10 @@ func runBrowse(argv []string) {
 	// stuck request. Also used for /save, which fetches the same kind of
 	// files.
 	mediaClient := mediaHTTPClient()
+
+	// Once-a-day "is there a newer version?" notice. Its own client: one
+	// small JSON request to api.github.com, nothing else. See updatecheck.go.
+	go runUpdateChecks(&http.Client{Timeout: 15 * time.Second, CheckRedirect: refuseNSFWRedirect}, home)
 	mediaCacheDir := filepath.Join(home, ".cache", "content-browse", "media")
 
 	// Interactive one-off use (the default) keeps today's exact behavior --
@@ -278,6 +282,7 @@ func handleBrowseHome(w http.ResponseWriter, r *http.Request, home string) {
 	fmt.Fprint(w, renderBrowseHead(home))
 	fmt.Fprint(w, renderNavBar(home))
 	fmt.Fprint(w, `<div class="topbar"><span class="title">threadkeep</span></div>`)
+	fmt.Fprint(w, renderUpdateNotice(home))
 	if msg := r.URL.Query().Get("msg"); msg != "" {
 		fmt.Fprintf(w, `<div class="notice-ok">%s</div>`, html.EscapeString(msg))
 	}
