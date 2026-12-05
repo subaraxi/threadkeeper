@@ -32,6 +32,7 @@ const uiExtraCSS = `
 .pack-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
 .pack-btn--muted { background: #222; color: #bbb; border-color: #444; }
 .notice-ok { background: #182b20; border: 1px solid #2f6b47; color: #b7f0cc; padding: 0.5rem 0.75rem; border-radius: 5px; margin: 0.6rem 0; font-size: 0.85rem; }
+.notice-ok a { color: inherit; font-weight: 600; text-decoration: underline; }
 .notice-err { background: #2e1818; border: 1px solid #7a3333; color: #f6b0a6; padding: 0.5rem 0.75rem; border-radius: 5px; margin: 0.6rem 0; font-size: 0.85rem; }
 .settings-form { display: flex; flex-direction: column; gap: 0.9rem; max-width: 560px; }
 .settings-form label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.88rem; }
@@ -269,6 +270,8 @@ func handleBrowseSettings(w http.ResponseWriter, r *http.Request, home string) {
 		s.AutoRefresh = &autoRef
 		autoPlay := r.FormValue("autoplay_video") == "1"
 		s.AutoplayVideo = &autoPlay
+		updCheck := r.FormValue("update_check") == "1"
+		s.UpdateCheck = &updCheck
 		mins, _ := strconv.Atoi(strings.TrimSpace(r.FormValue("focus_minutes")))
 		s.FocusMinutes = mins
 
@@ -288,6 +291,7 @@ func handleBrowseSettings(w http.ResponseWriter, r *http.Request, home string) {
 	fmt.Fprint(w, renderBrowseHead(home))
 	fmt.Fprint(w, renderNavBar(home))
 	fmt.Fprint(w, `<div class="topbar"><span class="title">Settings</span></div>`)
+	fmt.Fprint(w, renderUpdateNotice(home))
 	if msg := r.URL.Query().Get("msg"); msg != "" {
 		fmt.Fprintf(w, `<div class="notice-ok">%s</div>`, html.EscapeString(msg))
 	}
@@ -301,7 +305,10 @@ func handleBrowseSettings(w http.ResponseWriter, r *http.Request, home string) {
 	} else {
 		darkSel = " selected"
 	}
-	refChk, playChk := "", ""
+	refChk, playChk, updChk := "", "", ""
+	if s.updateCheckEnabled() {
+		updChk = " checked"
+	}
 	if s.autoRefreshEnabled() {
 		refChk = " checked"
 	}
@@ -329,6 +336,9 @@ func handleBrowseSettings(w http.ResponseWriter, r *http.Request, home string) {
 </label>
 <label class="check"><input type="checkbox" name="auto_refresh" value="1"%s> Auto-refresh live threads for new replies</label>
 <label class="check"><input type="checkbox" name="autoplay_video" value="1"%s> Autoplay videos inside threads</label>
+<label class="check"><input type="checkbox" name="update_check" value="1"%s> Check for new versions
+  <span class="settings-hint">Once a day, asks GitHub for the latest version number and shows a notice if there is a newer one. Nothing is downloaded or installed.</span>
+</label>
 <label>Calm reading pace reminder (minutes, 0 = off)
   <input type="number" name="focus_minutes" min="0" max="480" value="%d">
   <span class="settings-hint">Shows a gentle reminder after this many minutes of reading.</span>
@@ -341,9 +351,10 @@ func handleBrowseSettings(w http.ResponseWriter, r *http.Request, home string) {
 		html.EscapeString(saveHint),
 		html.EscapeString(effectiveRoot),
 		darkSel, lightSel,
-		refChk, playChk,
+		refChk, playChk, updChk,
 		s.FocusMinutes,
 	)
+	fmt.Fprintf(w, `<div class="home-panel"><span class="settings-hint">Threadkeep %s</span></div>`, html.EscapeString(currentVersion()))
 	if os.Getenv("CONTENT_BROWSE_LISTEN") == "" {
 		fmt.Fprint(w, `<div class="home-panel"><h2>App control</h2>
 <form method="post" action="/quit">

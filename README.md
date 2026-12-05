@@ -39,6 +39,13 @@ Every release is built by [this workflow](.github/workflows/release.yml) on GitH
 - **Build attestation** (from v1.1.3): with the [GitHub CLI](https://cli.github.com), run `gh attestation verify <file> --repo subaraxi/threadkeeper`. It confirms, with a signature GitHub issues, which commit and workflow produced the file. Works on the downloaded archive or the program inside it.
 - **Rebuild it yourself:** [`scripts/verify.sh`](scripts/verify.sh) (macOS, Linux) or [`scripts/verify.bat`](scripts/verify.bat) (Windows) downloads the release and its source code, builds the source the same way the release was built, and prints **MATCH** if your build is byte-for-byte identical to the released program. It works in a temporary folder that it deletes afterwards and installs nothing. Run `sh verify.sh` or `verify.bat`, optionally followed by a version such as `v1.1.3`. Releases before v1.1.3 also need `git`.
 
+## Staying up to date
+
+- **In the app:** once a day Threadkeep asks GitHub for the latest version number and, if there is a newer one, shows a notice on the home page with a link to it. It never downloads or installs anything by itself. Switch it off in Settings.
+- **By email:** on GitHub, click **Watch → Custom → Releases** on this repository.
+- **By feed:** subscribe to `https://github.com/subaraxi/threadkeeper/releases.atom` in any feed reader.
+- **With Scoop:** `scoop update threadkeep`.
+
 ## What it does
 
 Add any board (`an`, `mu`, `p`, `g`, ...) or paste a compatible board/thread URL directly from `/home`. Long threads have an offline **Highlights only** toggle, `/radar` watches your keywords across boards while respecting your blocklist, and **Keep offline** saves a full thread (HTML + local media) that works without internet. Saved files live in `/saved` with filters and a keyboard lightbox (`←`, `→`, `Esc`).

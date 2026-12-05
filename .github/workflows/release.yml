@@ -35,14 +35,16 @@ jobs:
       # -buildvcs=false leaves the git commit out of the programs, so they can
       # be rebuilt byte-for-byte from the plain source download, without git
       # (see scripts/verify.sh and scripts/verify.bat). The build attestation
-      # below records which commit built them instead.
+      # below records which commit built them instead. main.version is the
+      # release tag, shown in Settings and used for the update notice; the
+      # verify scripts pass the same value.
       - name: Build cross-platform binaries
         run: |
           mkdir -p dist release
-          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/threadkeep-linux-amd64 ./cmd/threadkeep
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/threadkeep-windows-amd64.exe ./cmd/threadkeep
-          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/threadkeep-darwin-arm64 ./cmd/threadkeep
-          CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/threadkeep-darwin-amd64 ./cmd/threadkeep
+          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w -X main.version=${GITHUB_REF_NAME}" -o dist/threadkeep-linux-amd64 ./cmd/threadkeep
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w -X main.version=${GITHUB_REF_NAME}" -o dist/threadkeep-windows-amd64.exe ./cmd/threadkeep
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags="-s -w -X main.version=${GITHUB_REF_NAME}" -o dist/threadkeep-darwin-arm64 ./cmd/threadkeep
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w -X main.version=${GITHUB_REF_NAME}" -o dist/threadkeep-darwin-amd64 ./cmd/threadkeep
 
       - name: Package Windows, Linux, and macOS archives
         run: |

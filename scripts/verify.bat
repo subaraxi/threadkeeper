@@ -131,12 +131,22 @@ set "GOTOOLCHAIN=%TOOLCHAIN%"
 set "CGO_ENABLED=0"
 set "GOOS=%TGOOS%"
 set "GOARCH=%TGOARCH%"
+rem Releases from v1.1.4 carry their version number (-X main.version=...);
+rem earlier ones were built without it, so try that too if the first differs.
+pushd src
+"%GOBIN%" build -trimpath -buildvcs=%BUILDVCS% -ldflags="-s -w -X main.version=%VERSION%" -o "%WORK%\rebuilt" ./cmd/threadkeep
+set "BUILDERR=%ERRORLEVEL%"
+popd
+if not "%BUILDERR%"=="0" (set "ERR=the build failed" & goto :fail)
+call :sha256 rebuilt REBUILT
+if /i "%RELEASED%"=="%REBUILT%" goto :compare
 pushd src
 "%GOBIN%" build -trimpath -buildvcs=%BUILDVCS% -ldflags="-s -w" -o "%WORK%\rebuilt" ./cmd/threadkeep
 set "BUILDERR=%ERRORLEVEL%"
 popd
 if not "%BUILDERR%"=="0" (set "ERR=the build failed" & goto :fail)
 call :sha256 rebuilt REBUILT
+:compare
 
 rem --- 5. compare -------------------------------------------------------------------
 echo 5/5 Comparing
