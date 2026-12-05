@@ -88,10 +88,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Created as a draft with every file attached, then published: with
+        # release immutability on, files can't be added once a release is
+        # public, and the files that are attached can never be changed.
         run: |
           gh release create "${GITHUB_REF_NAME}" release/* \
             --title "Threadkeep ${GITHUB_REF_NAME}" \
-            --generate-notes
+            --generate-notes \
+            --draft
+          gh release edit "${GITHUB_REF_NAME}" --draft=false
 
       # Uploads each download to VirusTotal and adds the scan links to the
       # release notes. Skipped when the VT_API_KEY secret is not set; never
