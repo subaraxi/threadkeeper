@@ -19,6 +19,6 @@ Only the [latest release](https://github.com/subaraxi/threadkeeper/releases/late
 ## What Threadkeep does and doesn't do
 
 - It listens only on your own computer (`127.0.0.1`), never on your network.
-- It connects only to the boards you open and their image servers.
+- It connects only to the boards you open and their image servers, plus, once a day, `api.github.com` to check whether a newer version exists. That check downloads nothing and can be switched off in Settings ("Check for new versions").
 - It sends no analytics or tracking data anywhere.
 - It has no third-party dependencies: only the Go standard library.

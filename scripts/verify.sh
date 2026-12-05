@@ -155,10 +155,18 @@ else
     mkdir src && tar -xzf src.tar.gz -C src --strip-components=1
     buildvcs=false
 fi
-(cd src && gorun env CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
-    "$gobin" build -trimpath -buildvcs="$buildvcs" -ldflags="-s -w" -o "$work/rebuilt" ./cmd/threadkeep) \
-    || die "the build failed"
-rebuilt_sha=$(sha256 rebuilt)
+build() {
+    (cd src && gorun env CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+        "$gobin" build -trimpath -buildvcs="$buildvcs" -ldflags="$1" -o "$work/rebuilt" ./cmd/threadkeep) \
+        || die "the build failed"
+    sha256 rebuilt
+}
+# Releases from v1.1.4 carry their version number (-X main.version=...);
+# earlier ones were built without it.
+rebuilt_sha=$(build "-s -w -X main.version=$version")
+if [ "$rebuilt_sha" != "$released_sha" ]; then
+    rebuilt_sha=$(build "-s -w")
+fi
 
 # --- 5. compare --------------------------------------------------------------------
 echo "5/5 Comparing"
