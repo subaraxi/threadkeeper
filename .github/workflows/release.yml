@@ -8,10 +8,18 @@ on:
 
 permissions:
   contents: write
+  id-token: write      # build attestations (signed via GitHub's OIDC token)
+  attestations: write  # build attestations
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # Optional. Add a repository secret named VT_API_KEY (a free VirusTotal
+      # account's API key) to get scan links in every release's notes. Only
+      # whether it is set is visible job-wide; the key itself goes to the
+      # VirusTotal step alone.
+      HAS_VT_KEY: ${{ secrets.VT_API_KEY != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -60,6 +68,18 @@ jobs:
           (cd release && sha256sum * > SHA256SUMS.txt)
           ls -lh release
 
+      # Signed proof that these exact files were built here, by this workflow,
+      # from this repository's source. Anyone can check a download with:
+      #   gh attestation verify <file> --repo subaraxi/threadkeeper
+      # Covers the archives people download and the programs inside them.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*
+            release/*.zip
+            release/*.tar.gz
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -68,3 +88,46 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" release/* \
             --title "Threadkeep ${GITHUB_REF_NAME}" \
             --generate-notes
+
+      # Uploads each download to VirusTotal and adds the scan links to the
+      # release notes. Skipped when the VT_API_KEY secret is not set; never
+      # fails the release (the free API allows 4 uploads a minute, hence the
+      # pause between files).
+      - name: Scan downloads on VirusTotal
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_VT_KEY == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          links=""
+          for f in release/*.zip release/*.tar.gz; do
+            sha=$(sha256sum "$f" | cut -d' ' -f1)
+            curl -sSf --retry 3 -H "x-apikey: ${VT_API_KEY}" \
+              -F "file=@${f}" https://www.virustotal.com/api/v3/files > /dev/null
+            links+="- [$(basename "$f")](https://www.virustotal.com/gui/file/${sha})"$'\n'
+            sleep 16
+          done
+          notes=$(gh release view "${GITHUB_REF_NAME}" --json body -q .body)
+          gh release edit "${GITHUB_REF_NAME}" \
+            --notes "${notes}"$'\n\n'"## VirusTotal scans"$'\n'"${links}"
+
+      # Points the Scoop manifest (bucket/threadkeep.json) at this release, so
+      # `scoop update threadkeep` picks it up.
+      - name: Update Scoop manifest
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          hash=$(sha256sum release/threadkeep-windows-amd64.zip | cut -d' ' -f1)
+          git fetch --depth=1 origin main
+          git checkout -B scoop-update FETCH_HEAD
+          jq --arg v "$version" --arg h "$hash" \
+            --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/threadkeep-windows-amd64.zip" \
+            '.version = $v | .architecture."64bit".url = $u | .architecture."64bit".hash = $h' \
+            bucket/threadkeep.json > bucket/threadkeep.json.new
+          mv bucket/threadkeep.json.new bucket/threadkeep.json
+          if git diff --quiet; then echo "manifest already current"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Scoop: threadkeep ${version}"
+          git push origin HEAD:main
