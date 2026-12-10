@@ -2,7 +2,7 @@
 
 Every Threadkeep release is built by [this workflow](.github/workflows/release.yml) on GitHub's servers, straight from the public source code, never on a personal computer. You can check that the file you downloaded is exactly that build, in three ways, from quickest to most thorough.
 
-The one-line install commands in the [README](README.md#install) already do the first check for you.
+The install line in the [README](README.md#install) already does the first check for you.
 
 ## 1. Checksum
 
