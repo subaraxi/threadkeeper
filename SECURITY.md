@@ -7,7 +7,7 @@ Please report security problems privately, not in a public issue: open the repos
 That includes:
 
 - a way for a web page or a board's content to make Threadkeep do something it shouldn't (read or write files outside its folders, reach other sites, run anything);
-- the verify scripts printing **DIFFERENT** for a release (see [Verify your download](README.md#verify-your-download)), or a release file not matching its `SHA256SUMS.txt`;
+- the verify scripts printing **DIFFERENT** for a release (see [VERIFY.md](VERIFY.md)), or a release file not matching its `SHA256SUMS.txt`;
 - anything in a release that wasn't built by the [release workflow](.github/workflows/release.yml).
 
 You'll get a reply within a week. Once a fix is released, the report is published with credit to you, unless you'd rather stay anonymous.

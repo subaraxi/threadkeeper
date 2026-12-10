@@ -1,65 +1,139 @@
 # Threadkeep
 
-A small local app for reading, filtering, and saving imageboard threads offline.
+Read, filter and save imageboard threads on your own computer. Saved threads keep working without internet.
 
-No third-party dependencies: only Go's standard library, so all the code in it is in this repository or in Go itself.
+Free and open source. No account, no tracking, nothing to configure.
 
 ## Install
 
-Download the latest file from [Releases](https://github.com/subaraxi/threadkeeper/releases/latest).
+Pick your system. Each has a one-line command (fastest) and a normal download.
 
-**Windows:** unzip `threadkeep-windows-amd64.zip` and double-click `threadkeep.exe`. Your browser opens to `http://127.0.0.1:8787/home`. If Windows SmartScreen appears on first run (unsigned open-source app), click *More info* then *Run anyway*.
+### Windows
 
-Or install with [Scoop](https://scoop.sh), which checks the download's hash and keeps it updated:
+**One command.** Open the Start menu, type `PowerShell`, open it, then paste this and press Enter:
 
+```powershell
+irm https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.ps1 | iex
 ```
+
+Threadkeep is added to your Start menu and opens in your browser.
+
+**Or download it.**
+
+1. Download [threadkeep-windows-amd64.zip](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-windows-amd64.zip).
+2. Right-click the file and choose **Extract All**.
+3. Open the new folder and double-click `threadkeep.exe`.
+
+If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. This appears for apps that are not paid-signed. It only appears the first time.
+
+**Or with [Scoop](https://scoop.sh):**
+
+```powershell
 scoop bucket add threadkeep https://github.com/subaraxi/threadkeeper
+```
+
+```powershell
 scoop install threadkeep/threadkeep
 ```
 
-**Linux:** extract `threadkeep-linux-amd64.tar.gz` and run `./threadkeep`. Run `./install-desktop.sh` if you want a Threadkeep icon in your app menu (no `sudo` needed; `./uninstall.sh` removes it).
+### macOS
 
-**macOS:** download the `arm64` archive for Apple Silicon (M1 and later) or `amd64` for Intel, double-click it to extract, then open Terminal in the new `threadkeep-macos-…` folder and run `./threadkeep`. Your browser opens to `http://127.0.0.1:8787/home`.
+**One command (recommended on Mac, because it avoids the security warning).** Open **Terminal** (press Cmd+Space, type `Terminal`), then paste this and press Enter:
 
-The first time, macOS blocks it because the app isn't signed by Apple. To allow it once (it's open source, so you can check the code):
+```sh
+curl -fsSL https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.sh | sh
+```
+
+Threadkeep opens in your browser. To open it again later, paste `~/.local/bin/threadkeep` in Terminal.
+
+**Or download it.** First check your Mac: Apple menu → **About This Mac**. If it says **Chip: Apple M…**, you need Apple Silicon. If it says **Processor: Intel**, you need Intel.
+
+1. Download the [Apple Silicon version](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-macos-arm64.tar.gz) or the [Intel version](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-macos-amd64.tar.gz).
+2. Double-click the file to extract it.
+3. Open the new `threadkeep-macos-…` folder and double-click `threadkeep`.
+
+The first time, macOS blocks it because it isn't signed by Apple. To allow it once:
 
 1. When the warning appears, click **Done** (or **Cancel**).
 2. Open **System Settings → Privacy & Security**, scroll down to the message about `threadkeep`, and click **Open Anyway**.
-3. Run `./threadkeep` again and click **Open Anyway** when asked.
+3. Open `threadkeep` again and click **Open Anyway** when asked.
 
-Or, from the same folder in Terminal, clear the download flag and run it: `xattr -d com.apple.quarantine threadkeep && ./threadkeep`.
+### Linux
 
-To close the app anytime, click **Stop threadkeep** on the Settings page.
+**One command.** Open a terminal, paste this and press Enter:
 
-## Verify your download
+```sh
+curl -fsSL https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.sh | sh
+```
 
-Every release is built by [this workflow](.github/workflows/release.yml) on GitHub's servers, straight from the public source, never on a personal computer. Two ways to check that the file you have is that build:
+Threadkeep is added to your app menu and opens in your browser. No `sudo` needed.
 
-- **Checksum:** compare your file against `SHA256SUMS.txt` from the same release (`sha256sum <file>` on Linux, `shasum -a 256 <file>` on macOS, `Get-FileHash <file>` in PowerShell).
-- **Build attestation** (from v1.1.3): with the [GitHub CLI](https://cli.github.com), run `gh attestation verify <file> --repo subaraxi/threadkeeper`. It confirms, with a signature GitHub issues, which commit and workflow produced the file. Works on the downloaded archive or the program inside it.
-- **Rebuild it yourself:** [`scripts/verify.sh`](scripts/verify.sh) (macOS, Linux) or [`scripts/verify.bat`](scripts/verify.bat) (Windows) downloads the release and its source code, builds the source the same way the release was built, and prints **MATCH** if your build is byte-for-byte identical to the released program. It works in a temporary folder that it deletes afterwards and installs nothing. Run `sh verify.sh` or `verify.bat`, optionally followed by a version such as `v1.1.3`. Releases before v1.1.3 also need `git`.
+**Or download it.**
 
-## Staying up to date
+1. Download [threadkeep-linux-amd64.tar.gz](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-linux-amd64.tar.gz) and extract it.
+2. In the new folder, run `./threadkeep`.
+3. Optional: run `./install-desktop.sh` to add Threadkeep to your app menu.
 
-- **In the app:** once a day Threadkeep asks GitHub for the latest version number and, if there is a newer one, shows a notice on the home page with a link to it. It never downloads or installs anything by itself. Switch it off in Settings.
-- **By email:** on GitHub, click **Watch → Custom → Releases** on this repository.
-- **By feed:** subscribe to `https://github.com/subaraxi/threadkeeper/releases.atom` in any feed reader.
-- **With Scoop:** `scoop update threadkeep`.
+## Using it
 
-## What it does
+Threadkeep opens in your browser at `http://127.0.0.1:8787/home`. It runs only on your computer.
 
-Add any board (`an`, `mu`, `p`, `g`, ...) or paste a compatible board/thread URL directly from `/home`. Long threads have an offline **Highlights only** toggle, `/radar` watches your keywords across boards while respecting your blocklist, and **Keep offline** saves a full thread (HTML + local media) that works without internet. Saved files live in `/saved` with filters and a keyboard lightbox (`←`, `→`, `Esc`).
+- **Add boards:** type a board (`an`, `mu`, `p`, `g`, ...) or paste a board or thread link on the home page.
+- **Long threads:** use **Highlights only** to see the best posts.
+- **Radar:** `/radar` watches for your keywords across boards and respects your blocklist.
+- **Keep offline:** saves a full thread, with its pictures, so it works without internet.
+- **Saved:** `/saved` shows everything you kept. Use `←`, `→` and `Esc` to look through pictures.
+- **Stop it:** click **Stop threadkeep** on the Settings page.
 
-4chan's NSFW boards (`/b/`, `/r9k/`, `/pol/`, `/bant/`, `/soc/`, `/s4s/`, `/s/`, `/hc/`, `/hm/`, `/h/`, `/e/`, `/u/`, `/d/`, `/y/`, `/t/`, `/hr/`, `/gif/`, `/aco/`) are not supported, and neither are boards with the same names on any other site: they can't be added, opened, archived, or have their media loaded.
+## Updating
 
-## Why an app instead of a browser extension?
+- **In the app:** once a day Threadkeep asks GitHub if there is a newer version. If there is, the home page shows a notice with a link. It never downloads or installs anything by itself. You can switch this off in Settings.
+- **Installed with a one-line command?** Run the same command again.
+- **Installed with Scoop?** Run `scoop update threadkeep`.
+- **Get an email:** on this page, click **Watch → Custom → Releases**.
+- **Feed reader:** subscribe to `https://github.com/subaraxi/threadkeeper/releases.atom`.
 
-Browser extensions cannot manage real local folders, build self-contained offline thread archives, or work across every browser without store permissions that can read your other tabs. Threadkeep is one small local program that reads the JSON API directly and serves a clean local page in whichever browser you already use.
+## Uninstall
 
-## Build from source
+Your saved threads and settings are kept. Delete them yourself if you want them gone.
 
-Requires Go 1.22+ (standard library only): run `make build` then `./threadkeep`.
+- **Windows (one-command install):** paste in PowerShell:
+
+  ```powershell
+  Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\Threadkeep", "$([Environment]::GetFolderPath('Programs'))\Threadkeep.lnk"
+  ```
+
+- **Windows (Scoop):** `scoop uninstall threadkeep`
+- **macOS (one-command install):** `rm ~/.local/bin/threadkeep`
+- **Linux (one-command install or `install-desktop.sh`):**
+
+  ```sh
+  rm -f ~/.local/bin/threadkeep ~/.local/share/applications/threadkeep.desktop ~/.local/share/icons/hicolor/scalable/apps/threadkeep.svg
+  ```
+
+- **Downloaded only:** delete the folder.
+
+## Is it safe?
+
+- It runs only on your computer (`127.0.0.1`) and can't be reached from your network.
+- It connects only to the boards you open, and once a day to GitHub to check for a new version.
+- It sends no analytics or tracking data.
+- It uses no third-party code: only Go's standard library.
+- Every release is built on GitHub's servers from this public code. You can check your download: see [VERIFY.md](VERIFY.md). The install commands check it for you.
+- Want to read the install commands first? They are [install.ps1](scripts/install.ps1) and [install.sh](scripts/install.sh).
+
+Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+## Not supported
+
+4chan's NSFW boards (`/b/`, `/r9k/`, `/pol/`, `/bant/`, `/soc/`, `/s4s/`, `/s/`, `/hc/`, `/hm/`, `/h/`, `/e/`, `/u/`, `/d/`, `/y/`, `/t/`, `/hr/`, `/gif/`, `/aco/`) are not supported, and neither are boards with the same names on any other site. They can't be added, opened, saved, or have their pictures loaded.
+
+## For developers
+
+**Build from source:** needs Go 1.22 or newer. Run `make build`, then `./threadkeep`.
+
+**Why an app and not a browser extension?** Extensions can't manage real folders on your computer or build offline copies of threads, and they need store permissions that can read your other tabs. Threadkeep is one small program that reads the boards' JSON API and shows a clean page in whichever browser you already use.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

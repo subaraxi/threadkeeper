@@ -4,7 +4,7 @@
 //
 // It only ever reads one small JSON reply. It never downloads or installs
 // anything: updating stays a deliberate download the user can verify like
-// any other (see "Verify your download" in the README). Self-updating
+// any other (see VERIFY.md). Self-updating
 // programs are a favourite way to attack people, and a notice is all that is
 // needed here.
 //
