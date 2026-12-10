@@ -2,8 +2,8 @@ name: Verify release
 
 # Independently checks a published release on real Windows, macOS and Linux
 # machines: rebuilds it from source with scripts/verify.bat and
-# scripts/verify.sh (each must print MATCH), and installs it through Scoop the
-# way the README says.
+# scripts/verify.sh (each must print MATCH), and installs it the ways the
+# README says: through Scoop and with the one-line install commands.
 #
 # Runs after every release, on pull requests that change the scripts or the
 # Scoop manifest, and by hand from the Actions tab.
@@ -16,6 +16,8 @@ on:
     paths:
       - scripts/verify.sh
       - scripts/verify.bat
+      - scripts/install.sh
+      - scripts/install.ps1
       - bucket/**
       - .github/workflows/verify.yml
   workflow_dispatch:
@@ -102,3 +104,46 @@ jobs:
           scoop list threadkeep
           threadkeep help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  install-script:
+    # On main, the exact command from the README (which fetches the script
+    # from main); on any other branch or pull request, that branch's script.
+    needs: pick
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install, check it, and check it started (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            sh scripts/install.sh
+          else
+            curl -fsSL https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.sh | sh
+          fi
+          ~/.local/bin/threadkeep version
+          for i in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8787/home && { echo "Threadkeep started"; exit 0; }
+            sleep 1
+          done
+          echo "Threadkeep did not start"; exit 1
+      - name: Install, check it, and check it started (Windows PowerShell 5)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') {
+            Get-Content -Raw scripts\install.ps1 | iex
+          } else {
+            irm https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.ps1 | iex
+          }
+          & "$env:LOCALAPPDATA\Programs\Threadkeep\threadkeep.exe" version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Threadkeep.lnk'
+          if (-not (Test-Path $lnk)) { Write-Host 'No Start menu shortcut'; exit 1 }
+          foreach ($i in 1..20) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8787/home | Out-Null; Write-Host 'Threadkeep started'; exit 0 } catch { Start-Sleep 1 }
+          }
+          Write-Host 'Threadkeep did not start'; exit 1
