@@ -6,73 +6,21 @@ Free and open source. No account, no tracking, nothing to configure.
 
 ## Install
 
-Pick your system. Each has a one-line command (fastest) and a normal download.
+Paste one line and press Enter. It downloads the newest version, checks that the file is genuine, and opens Threadkeep in your browser. No administrator password needed.
 
-### Windows
-
-**One command.** Open the Start menu, type `PowerShell`, open it, then paste this and press Enter:
+**Windows:** open the Start menu, type `PowerShell` and open it.
 
 ```powershell
 irm https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.ps1 | iex
 ```
 
-Threadkeep is added to your Start menu and opens in your browser.
-
-**Or download it.**
-
-1. Download [threadkeep-windows-amd64.zip](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-windows-amd64.zip).
-2. Right-click the file and choose **Extract All**.
-3. Open the new folder and double-click `threadkeep.exe`.
-
-If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. This appears for apps that are not paid-signed. It only appears the first time.
-
-**Or with [Scoop](https://scoop.sh):**
-
-```powershell
-scoop bucket add threadkeep https://github.com/subaraxi/threadkeeper
-```
-
-```powershell
-scoop install threadkeep/threadkeep
-```
-
-### macOS
-
-**One command (recommended on Mac, because it avoids the security warning).** Open **Terminal** (press Cmd+Space, type `Terminal`), then paste this and press Enter:
+**macOS and Linux:** open Terminal (on a Mac, press Cmd+Space and type `Terminal`).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.sh | sh
 ```
 
-Threadkeep opens in your browser. To open it again later, paste `~/.local/bin/threadkeep` in Terminal.
-
-**Or download it.** First check your Mac: Apple menu → **About This Mac**. If it says **Chip: Apple M…**, you need Apple Silicon. If it says **Processor: Intel**, you need Intel.
-
-1. Download the [Apple Silicon version](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-macos-arm64.tar.gz) or the [Intel version](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-macos-amd64.tar.gz).
-2. Double-click the file to extract it.
-3. Open the new `threadkeep-macos-…` folder and double-click `threadkeep`.
-
-The first time, macOS blocks it because it isn't signed by Apple. To allow it once:
-
-1. When the warning appears, click **Done** (or **Cancel**).
-2. Open **System Settings → Privacy & Security**, scroll down to the message about `threadkeep`, and click **Open Anyway**.
-3. Open `threadkeep` again and click **Open Anyway** when asked.
-
-### Linux
-
-**One command.** Open a terminal, paste this and press Enter:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/subaraxi/threadkeeper/main/scripts/install.sh | sh
-```
-
-Threadkeep is added to your app menu and opens in your browser. No `sudo` needed.
-
-**Or download it.**
-
-1. Download [threadkeep-linux-amd64.tar.gz](https://github.com/subaraxi/threadkeeper/releases/latest/download/threadkeep-linux-amd64.tar.gz) and extract it.
-2. In the new folder, run `./threadkeep`.
-3. Optional: run `./install-desktop.sh` to add Threadkeep to your app menu.
+Next time, open Threadkeep from the Start menu (Windows) or your app menu (Linux). On macOS, paste `~/.local/bin/threadkeep` in Terminal.
 
 ## Using it
 
@@ -87,31 +35,31 @@ Threadkeep opens in your browser at `http://127.0.0.1:8787/home`. It runs only o
 
 ## Updating
 
-- **In the app:** once a day Threadkeep asks GitHub if there is a newer version. If there is, the home page shows a notice with a link. It never downloads or installs anything by itself. You can switch this off in Settings.
-- **Installed with a one-line command?** Run the same command again.
-- **Installed with Scoop?** Run `scoop update threadkeep`.
-- **Get an email:** on this page, click **Watch → Custom → Releases**.
-- **Feed reader:** subscribe to `https://github.com/subaraxi/threadkeeper/releases.atom`.
+Threadkeep checks once a day whether a newer version exists and, if so, shows a notice on its home page. It never installs anything by itself. To update, run the install line again. You can switch the check off in Settings.
+
+To hear about new versions on GitHub instead, click **Watch → Custom → Releases** on this page, or follow `https://github.com/subaraxi/threadkeeper/releases.atom` in a feed reader.
 
 ## Uninstall
 
-Your saved threads and settings are kept. Delete them yourself if you want them gone.
+Paste the line for your system. Your saved threads and settings are kept.
 
-- **Windows (one-command install):** paste in PowerShell:
+**Windows** (PowerShell):
 
-  ```powershell
-  Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\Threadkeep", "$([Environment]::GetFolderPath('Programs'))\Threadkeep.lnk"
-  ```
+```powershell
+Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\Threadkeep", "$([Environment]::GetFolderPath('Programs'))\Threadkeep.lnk"
+```
 
-- **Windows (Scoop):** `scoop uninstall threadkeep`
-- **macOS (one-command install):** `rm ~/.local/bin/threadkeep`
-- **Linux (one-command install or `install-desktop.sh`):**
+**macOS:**
 
-  ```sh
-  rm -f ~/.local/bin/threadkeep ~/.local/share/applications/threadkeep.desktop ~/.local/share/icons/hicolor/scalable/apps/threadkeep.svg
-  ```
+```sh
+rm ~/.local/bin/threadkeep
+```
 
-- **Downloaded only:** delete the folder.
+**Linux:**
+
+```sh
+rm -f ~/.local/bin/threadkeep ~/.local/share/applications/threadkeep.desktop ~/.local/share/icons/hicolor/scalable/apps/threadkeep.svg
+```
 
 ## Is it safe?
 
@@ -119,8 +67,8 @@ Your saved threads and settings are kept. Delete them yourself if you want them 
 - It connects only to the boards you open, and once a day to GitHub to check for a new version.
 - It sends no analytics or tracking data.
 - It uses no third-party code: only Go's standard library.
-- Every release is built on GitHub's servers from this public code. You can check your download: see [VERIFY.md](VERIFY.md). The install commands check it for you.
-- Want to read the install commands first? They are [install.ps1](scripts/install.ps1) and [install.sh](scripts/install.sh).
+- Every release is built on GitHub's servers from this public code, and the install line checks the download against the release's checksums. To check it yourself, see [VERIFY.md](VERIFY.md).
+- You can read what the install line runs before you use it: [install.ps1](scripts/install.ps1) (Windows) and [install.sh](scripts/install.sh) (macOS, Linux).
 
 Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
