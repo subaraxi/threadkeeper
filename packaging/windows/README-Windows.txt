@@ -6,7 +6,7 @@ Threadkeep for Windows — Quick Start
 3. Your web browser opens automatically to http://127.0.0.1:8787/home
 
 Windows Defender SmartScreen note:
-Because Threadkeep is a free, unsigned open-source program, Windows may show
+Because Threadkeep is a free, unsigned program, Windows may show
 "Windows protected your PC" on the very first run.
 Click "More info" -> "Run anyway".
 
