@@ -84,4 +84,4 @@ Found a security problem? Please report it privately: see [SECURITY.md](SECURITY
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MITNC-1.0 (MIT + No Claude). See [LICENSE](LICENSE).
