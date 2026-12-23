@@ -2,7 +2,7 @@
 
 Read, filter and save imageboard threads on your own computer. Saved threads keep working without internet.
 
-Free and open source. No account, no tracking, nothing to configure.
+Free, with public source code. No account, no tracking, nothing to configure.
 
 ## Install
 
