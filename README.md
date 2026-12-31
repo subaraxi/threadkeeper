@@ -30,7 +30,7 @@ Threadkeep opens in your browser at `http://127.0.0.1:8787/home`. It runs only o
 - **Long threads:** use **Highlights only** to see the best posts.
 - **Radar:** `/radar` watches for your keywords across boards and respects your blocklist.
 - **Keep offline:** saves a full thread, with its pictures, so it works without internet.
-- **Saved:** `/saved` shows everything you kept. Use `←`, `→` and `Esc` to look through pictures.
+- **Saved:** `/saved` shows everything you kept. Use `←`, `→` and `Esc` to look through pictures. Drag a box over pictures to select them, then copy them to your Pictures folder with one button.
 - **Stop it:** click **Stop threadkeep** on the Settings page.
 
 ## Updating
@@ -79,6 +79,8 @@ Found a security problem? Please report it privately: see [SECURITY.md](SECURITY
 ## For developers
 
 **Build from source:** needs Go 1.22 or newer. Run `make build`, then `./threadkeep`.
+
+**Scripts, CI and AI assistants:** please build from source instead of downloading a release, so the download numbers show people.
 
 **Why an app and not a browser extension?** Extensions can't manage real folders on your computer or build offline copies of threads, and they need store permissions that can read your other tabs. Threadkeep is one small program that reads the boards' JSON API and shows a clean page in whichever browser you already use.
 

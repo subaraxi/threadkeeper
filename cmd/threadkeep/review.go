@@ -298,6 +298,7 @@ func handleReviewIndex(w http.ResponseWriter, r *http.Request, home string) {
 			`mount the storage path and reload — your saves are still there.</p>`)
 	case len(items) == 0:
 		fmt.Fprint(w, `<p class="empty">No saved items yet.</p>`)
+		fmt.Fprint(w, noTextPanel(home, html.EscapeString(r.URL.Path), 0, 0))
 	default:
 		folders := reviewFolders(home)
 		counts := map[string]int{"image": 0, "video": 0, "thread": 0, "capsule": 0}
@@ -326,6 +327,16 @@ func handleReviewIndex(w http.ResponseWriter, r *http.Request, home string) {
 			fmt.Fprint(w, `</div>`)
 		}
 		fmt.Fprint(w, `<input type="search" id="saved-search" class="saved-search" placeholder="Search saved titles, notes, or folders..."></div>`)
+		// Where a plain form post should land afterwards. The same handler
+		// serves this page at "/" under `content review` and at "/saved"
+		// inside browse, and only the request knows which one it is.
+		back := html.EscapeString(r.URL.Path)
+		plain, leftBehind := picturesWithoutText(home, items)
+		noText := make(map[string]bool, len(plain))
+		for _, p := range plain {
+			noText[p] = true
+		}
+		fmt.Fprint(w, noTextPanel(home, back, len(plain), leftBehind))
 		// One datalist for the whole page rather than one per tile: with
 		// hundreds of items the repetition would dwarf the page itself.
 		fmt.Fprint(w, `<datalist id="folders">`)
@@ -333,25 +344,25 @@ func handleReviewIndex(w http.ResponseWriter, r *http.Request, home string) {
 			fmt.Fprintf(w, `<option value="%s">`, html.EscapeString(f))
 		}
 		fmt.Fprint(w, `</datalist><div class="grid">`)
-		// Where a plain form post should land afterwards. The same handler
-		// serves this page at "/" under `content review` and at "/saved"
-		// inside browse, and only the request knows which one it is.
-		back := html.EscapeString(r.URL.Path)
 		for _, it := range items {
 			id := encodeItemID(it.Path)
 			searchText := strings.ToLower(strings.TrimSpace(it.Title + " " + it.Note + " " + it.Folder + " " + it.Kind))
-			fmt.Fprintf(w, reviewRowTmpl,
+			mark := ""
+			if noText[it.Path] {
+				mark = ` data-notext="1"`
+			}
+			fmt.Fprintf(w, reviewRowTmpl, mark,
 				html.EscapeString(it.MediaType),
 				html.EscapeString(it.Folder),
 				html.EscapeString(searchText),
 				reviewThumb(it, id),
 				html.EscapeString(it.Kind), folderTag(it.Folder),
 				html.EscapeString(it.Title), html.EscapeString(it.Date),
-				noteTag(it.Note), id, id, back, id, back)
+				noteTag(it.Note), id, back, id, back, id, back)
 		}
 		fmt.Fprint(w, `</div>`)
 	}
-	fmt.Fprint(w, reviewPageFooter)
+	fmt.Fprint(w, reviewPageFooter[:strings.LastIndex(reviewPageFooter, "</body>")]+selectUI+"</body></html>")
 }
 
 // Which extensions render inline comes from archive.go's imageExts and the
@@ -552,10 +563,14 @@ func copyOut(home, src string) (string, error) {
 		return "", fmt.Errorf("there are already thousands of copies of %s there",
 			filepath.Base(src))
 	}
+	return dest, copyFileTo(src, dest)
+}
 
+// copyFileTo copies src to dest, which must not exist yet.
+func copyFileTo(src, dest string) error {
 	in, err := os.Open(src)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer in.Close()
 
@@ -567,29 +582,37 @@ func copyOut(home, src string) (string, error) {
 	// CreateTemp's 0600 is kept rather than widened to 0644: this came out of
 	// an encrypted storage, and the copy having to leave it is no reason for it
 	// to also become readable to everything else on the machine.
-	tmp, err := os.CreateTemp(dir, "download-*")
+	tmp, err := os.CreateTemp(filepath.Dir(dest), "download-*")
 	if err != nil {
-		return "", err
+		return err
 	}
 	if _, err := io.Copy(tmp, in); err != nil {
 		tmp.Close()
 		os.Remove(tmp.Name())
-		return "", err
+		return err
 	}
 	if err := tmp.Close(); err != nil {
 		os.Remove(tmp.Name())
-		return "", err
+		return err
 	}
 	if err := os.Rename(tmp.Name(), dest); err != nil {
 		os.Remove(tmp.Name())
-		return "", err
+		return err
 	}
-	return dest, nil
+	return nil
 }
 
 func handleReviewDownload(w http.ResponseWriter, r *http.Request, home string) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", 405)
+		return
+	}
+	switch r.FormValue("set") {
+	case "notext", "selected":
+		handleCopyOut(w, r, home, r.FormValue("set") == "selected")
+		return
+	case "putback":
+		handlePutBack(w, r, home)
 		return
 	}
 	path, err := decodeItemID(r.FormValue("item"))
@@ -726,10 +749,14 @@ func moveItem(home, path, folder string) error {
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return err
 	}
-	target := uniquePath(filepath.Join(dest, filepath.Base(path)))
-	if target == path {
+	if filepath.Clean(dest) == filepath.Dir(path) {
 		return nil // already where it was asked to go
 	}
+	if filepath.Ext(path) != ".md" {
+		_, err := moveMedia(path, dest)
+		return err
+	}
+	target := uniquePath(filepath.Join(dest, filepath.Base(path)))
 	// A thread archive owns a sibling "<postno>-images" directory. Move it
 	// too, or the archive arrives in its new folder with every picture missing.
 	if imgs := threadImagesDir(path); imgs != "" {
@@ -816,7 +843,7 @@ func handleReviewMove(w http.ResponseWriter, r *http.Request, home string) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, reviewBackTo(r), http.StatusSeeOther)
 }
 
 var videoExts = map[string]bool{".mp4": true, ".webm": true, ".mov": true, ".mkv": true, ".avi": true, ".m4v": true}
@@ -893,8 +920,20 @@ h1 { font-size: 1.2rem; color: #aaa; margin-bottom: 0.2rem; }
 .thumb--capsule:hover { background: #193123; }
 #lightbox { display: none; position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,0.92); flex-direction: column; align-items: center; justify-content: center; padding: 1.2rem; }
 #lightbox.open { display: flex; }
+/* On the window, not beside the picture, so they stay put whatever its size.
+   The picture's own width leaves room for them. */
+.lb-arrow { position: fixed; top: 50%; transform: translateY(-50%); z-index: 1; width: 3.5rem; height: 7rem; cursor: pointer; background: rgba(34,34,34,.85); color: #eee; border: 1px solid #444; border-radius: 8px; font-size: 1.8rem; }
+.lb-arrow:hover { border-color: #8ab4f8; }
+#lb-prev { left: 0.8rem; }
+#lb-next { right: 0.8rem; }
+.thumb:focus-visible { outline: 3px solid #8ab4f8; outline-offset: -3px; }
+.bulk { margin: 0 0 1rem; font-size: 0.84rem; color: #bbb; }
+.bulk summary { cursor: pointer; color: #8ab4f8; width: fit-content; }
+.bulk p { margin: 0.4rem 0; }
+.bulk button { cursor: pointer; padding: 0.4rem 0.9rem; background: #1c3148; color: #dceeff; border: 1px solid #4f86c6; border-radius: 5px; }
+.bulk button:disabled { opacity: 0.5; cursor: default; }
 #lb-stage { max-width: 92vw; max-height: 78vh; display: flex; align-items: center; justify-content: center; }
-#lb-stage img, #lb-stage video { max-width: 92vw; max-height: 78vh; object-fit: contain; border-radius: 6px; box-shadow: 0 6px 32px rgba(0,0,0,0.65); }
+#lb-stage img, #lb-stage video { max-width: calc(100vw - 10rem); max-height: 78vh; object-fit: contain; border-radius: 6px; box-shadow: 0 6px 32px rgba(0,0,0,0.65); }
 #lb-bar { margin-top: 0.75rem; max-width: 90vw; text-align: center; color: #ddd; font-size: 0.84rem; display: flex; flex-direction: column; gap: 0.25rem; align-items: center; }
 #lb-note { color: #9eb4c9; font-size: 0.8rem; max-width: 720px; }
 #lb-controls { display: flex; gap: 0.5rem; margin-top: 0.35rem; align-items: center; }
@@ -914,10 +953,11 @@ h1, .count, .date, .kind { color: #5b6675; }
 .actions button, .chip { background: #eef1f5; color: #1b222c; border-color: #bfc8d4; }
 .chip.active { background: #d9e8fc; color: #1858a8; border-color: #6b9ce6; }
 .actions input, .saved-search { background: #ffffff; color: #1b222c; border-color: #bfc8d4; }
-.saved-nav a, .folder { color: #1858a8; }
+.saved-nav a, .folder, .bulk summary { color: #1858a8; }
+.bulk { color: #475569; }
 `
 
-const reviewRowTmpl = `<div class="row" data-type="%s" data-folder="%s" data-search="%s">
+const reviewRowTmpl = `<div class="row"%s data-type="%s" data-folder="%s" data-search="%s">
   %s
   <div class="meta">
     <span class="kind">%s%s</span>
@@ -928,6 +968,7 @@ const reviewRowTmpl = `<div class="row" data-type="%s" data-folder="%s" data-sea
   <div class="actions">
     <form method="post" action="/move">
       <input type="hidden" name="item" value="%s">
+      <input type="hidden" name="back" value="%s">
       <input type="text" name="folder" list="folders" placeholder="folder" autocomplete="off">
       <button type="submit" title="move into this folder inside the storage">move</button>
     </form>
@@ -952,14 +993,14 @@ const reviewRowTmpl = `<div class="row" data-type="%s" data-folder="%s" data-sea
 // sent it -- so nothing here is load-bearing, it just spares a reload of a
 // collection that is hundreds of pictures long.
 const reviewPageFooter = `<div id="lightbox" role="dialog" aria-modal="true" aria-label="Media lightbox">
+  <button type="button" class="lb-arrow" id="lb-prev" aria-label="Previous">&larr;</button>
+  <button type="button" class="lb-arrow" id="lb-next" aria-label="Next">&rarr;</button>
   <div id="lb-stage"></div>
   <div id="lb-bar">
     <div id="lb-title"></div>
     <div id="lb-note"></div>
     <div id="lb-controls">
-      <button type="button" id="lb-prev">&larr; Prev</button>
       <span id="lb-pos"></span>
-      <button type="button" id="lb-next">Next &rarr;</button>
       <a id="lb-raw" href="#" target="_blank" rel="noopener">Open file</a>
       <button type="button" id="lb-close">Close (Esc)</button>
     </div>
@@ -980,10 +1021,12 @@ const reviewPageFooter = `<div id="lightbox" role="dialog" aria-modal="true" ari
       var okSearch = !searchQuery || ((row.dataset.search || '').indexOf(searchQuery) >= 0);
       var visible = okType && okFolder && okSearch;
       row.classList.toggle('hidden', !visible);
+      if (!visible) row.classList.remove('sel'); // never act on what is not shown
       if (visible) shown++;
     });
     var n = document.getElementById('count');
     if (n) n.textContent = String(shown);
+    document.dispatchEvent(new Event('savedchange'));
   }
 
   var fb = document.getElementById('filterbar');
@@ -1058,6 +1101,26 @@ const reviewPageFooter = `<div id="lightbox" role="dialog" aria-modal="true" ari
     lb.classList.add('open');
   }
 
+  // Left and Right on the page itself: step the focus from picture to picture.
+  // Enter then opens the focused one, because it is a link.
+  function moveSelection(e) {
+    var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step || e.target.closest('input, textarea, select, video')) return;
+    var list = visibleMediaThumbs();
+    if (!list.length) return;
+    var at = list.indexOf(document.activeElement);
+    var next;
+    if (at >= 0) {
+      next = list[Math.min(list.length - 1, Math.max(0, at + step))];
+    } else {
+      // Nothing chosen yet: start with the first picture on the screen.
+      next = list.find(function (a) { return a.getBoundingClientRect().top >= 0; }) || list[0];
+    }
+    e.preventDefault();
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
+  }
+
   function closeLightbox() {
     stopStageMedia();
     lb.classList.remove('open');
@@ -1083,12 +1146,56 @@ const reviewPageFooter = `<div id="lightbox" role="dialog" aria-modal="true" ari
     document.getElementById('lb-next').addEventListener('click', function () { showLightbox(lbIndex + 1); });
     document.getElementById('lb-close').addEventListener('click', closeLightbox);
     document.addEventListener('keydown', function (e) {
-      if (!lb.classList.contains('open')) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // Alt+Left is "back"
+      if (!lb.classList.contains('open')) { moveSelection(e); return; }
+      // The picture opened from still has the focus behind this one, so Enter
+      // would jump back to it.
+      if (e.key === 'Enter' && e.target.closest('a.thumb')) { e.preventDefault(); }
       if (e.key === 'Escape') { closeLightbox(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); showLightbox(lbIndex - 1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); showLightbox(lbIndex + 1); }
     });
   }
+})();
+// Take the tiles of copied-out pictures away, and bring the numbers up to date.
+function savedGone(r) {
+  var gone = {};
+  (r.gone || []).forEach(function (id) { gone[id] = true; });
+  document.querySelectorAll('.grid .row').forEach(function (row) {
+    if (gone[row.querySelector('input[name="item"]').value]) row.remove();
+  });
+  document.getElementById('count').textContent = document.querySelectorAll('.grid .row:not(.hidden)').length;
+  var removed = document.getElementById('removed-count');
+  if (!removed) return; // the panel is not on this page yet
+  document.getElementById('notext-count').textContent = document.querySelectorAll('.row[data-notext]').length;
+  removed.textContent = Number(removed.textContent) + (r.gone || []).length;
+  document.getElementById('putback').hidden = removed.textContent === '0';
+}
+(function () {
+  var form = document.getElementById('bulkform');
+  if (!form || !document.getElementById('count')) return;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = form.querySelector('button');
+    var out = document.getElementById('bulk-result');
+    btn.disabled = true;
+    out.textContent = 'Copying…';
+    fetch('/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'set=notext&ajax=1'
+    }).then(function (resp) {
+      if (!resp.ok) return resp.text().then(function (t) { throw new Error(t.trim() || ('http ' + resp.status)); });
+      return resp.json();
+    }).then(function (r) {
+      out.textContent = 'Copied ' + r.copied + '. Already there: ' + r.already + '.' +
+        ' Taken off this page: ' + (r.gone || []).length + '.' +
+        (r.failed ? ' Still here because of an error: ' + r.failed + ' (' + r.error + ')' : '');
+      savedGone(r);
+    }).catch(function (err) {
+      out.textContent = 'Stopped: ' + ((err && err.message) || err);
+    }).then(function () { btn.disabled = false; });
+  });
 })();
 document.addEventListener('submit', function (e) {
   var form = e.target;
@@ -1147,8 +1254,11 @@ document.addEventListener('submit', function (e) {
   }).then(function (where) {
     if (del) {
       if (row) row.remove();
+      document.dispatchEvent(new Event('savedchange'));
       var n = document.getElementById('count');
       if (n) n.textContent = Math.max(0, (parseInt(n.textContent, 10) || 0) - 1);
+      var plain = document.getElementById('notext-count');
+      if (plain) plain.textContent = document.querySelectorAll('.row[data-notext]').length;
       return;
     }
     // Which folder it went to, and under what name. The name matters: a
