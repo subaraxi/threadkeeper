@@ -7,19 +7,21 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  id-token: write      # build attestations (signed via GitHub's OIDC token)
-  attestations: write  # build attestations
+  contents: read
+
+# build  ->  checks on real Windows, macOS and Linux  ->  publish
+#
+# The checks get the files from the build job, never from the release page:
+# a release that fails them is not published, and GitHub's own machines do not
+# add to the download numbers.
+
+env:
+  # Where the checks serve the build's files, on the machine they run on.
+  THREADKEEP_RELEASE_URL: http://127.0.0.1:8099
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
-    env:
-      # Optional. Add a repository secret named VT_API_KEY (a free VirusTotal
-      # account's API key) to get scan links in every release's notes. Only
-      # whether it is set is visible job-wide; the key itself goes to the
-      # VirusTotal step alone.
-      HAS_VT_KEY: ${{ secrets.VT_API_KEY != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -74,6 +76,143 @@ jobs:
           (cd release && sha256sum * > SHA256SUMS.txt)
           ls -lh release
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            dist
+            release
+          if-no-files-found: error
+          retention-days: 7
+
+  # Rebuilds the programs from the tag's public source code with the scripts
+  # from VERIFY.md. Each must print MATCH.
+  rebuild-unix:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Rebuild from source and compare
+        run: |
+          python3 -m http.server 8099 --bind 127.0.0.1 --directory release >/dev/null 2>&1 &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null "$THREADKEEP_RELEASE_URL/SHA256SUMS.txt"
+          sh scripts/verify.sh "$GITHUB_REF_NAME"
+
+  rebuild-windows:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Rebuild from source and compare
+        shell: cmd
+        run: |
+          start /b "" python -m http.server 8099 --bind 127.0.0.1 --directory release >nul 2>&1
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o NUL "%THREADKEEP_RELEASE_URL%/SHA256SUMS.txt" || exit /b 1
+          call scripts\verify.bat %GITHUB_REF_NAME%
+
+  scoop:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          # The runner is an administrator account, which Scoop's installer
+          # refuses unless told otherwise.
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          Join-Path (Resolve-Path ~).Path "scoop\shims" >> $env:GITHUB_PATH
+      - name: Install from the manifest and run it
+        shell: pwsh
+        run: |
+          Start-Process python -ArgumentList '-m http.server 8099 --bind 127.0.0.1 --directory release' -RedirectStandardError "$env:RUNNER_TEMP\server.log"
+          curl.exe -fsS --retry 10 --retry-connrefused --retry-delay 1 -o NUL "$env:THREADKEEP_RELEASE_URL/SHA256SUMS.txt"
+          # The manifest of this branch, pointed at the files just built.
+          $zip = 'threadkeep-windows-amd64.zip'
+          $m = Get-Content -Raw bucket\threadkeep.json | ConvertFrom-Json
+          $m.architecture.'64bit'.url = "$env:THREADKEEP_RELEASE_URL/$zip"
+          $m.architecture.'64bit'.hash = (Get-FileHash "release\$zip").Hash.ToLower()
+          $m | ConvertTo-Json -Depth 10 | Set-Content "$env:RUNNER_TEMP\threadkeep.json"
+          scoop install "$env:RUNNER_TEMP\threadkeep.json"
+          scoop list threadkeep
+          threadkeep version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  install-script:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Install, check it, and check it started (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          python3 -m http.server 8099 --bind 127.0.0.1 --directory release >/dev/null 2>&1 &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null "$THREADKEEP_RELEASE_URL/SHA256SUMS.txt"
+          cat scripts/install.sh | sh
+          ~/.local/bin/threadkeep version
+          for i in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8787/home && { echo "Threadkeep started"; exit 0; }
+            sleep 1
+          done
+          echo "Threadkeep did not start"; exit 1
+      - name: Install, check it, and check it started (Windows PowerShell 5)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Start-Process python -ArgumentList '-m http.server 8099 --bind 127.0.0.1 --directory release' -RedirectStandardError "$env:RUNNER_TEMP\server.log"
+          curl.exe -fsS --retry 10 --retry-connrefused --retry-delay 1 -o NUL "$env:THREADKEEP_RELEASE_URL/SHA256SUMS.txt"
+          Get-Content -Raw scripts\install.ps1 | iex
+          & "$env:LOCALAPPDATA\Programs\Threadkeep\threadkeep.exe" version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Threadkeep.lnk'
+          if (-not (Test-Path $lnk)) { Write-Host 'No Start menu shortcut'; exit 1 }
+          foreach ($i in 1..20) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8787/home | Out-Null; Write-Host 'Threadkeep started'; exit 0 } catch { Start-Sleep 1 }
+          }
+          Write-Host 'Threadkeep did not start'; exit 1
+
+  publish:
+    needs: [build, rebuild-unix, rebuild-windows, scoop, install-script]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write      # build attestations (signed via GitHub's OIDC token)
+      attestations: write  # build attestations
+    env:
+      # Optional. Add a repository secret named VT_API_KEY (a free VirusTotal
+      # account's API key) to get scan links in every release's notes. Only
+      # whether it is set is visible job-wide; the key itself goes to the
+      # VirusTotal step alone.
+      HAS_VT_KEY: ${{ secrets.VT_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
       # Signed proof that these exact files were built here, by this workflow,
       # from this repository's source. Anyone can check a download with:
       #   gh attestation verify <file> --repo subaraxi/threadkeeper
@@ -87,7 +226,6 @@ jobs:
             release/*.tar.gz
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # Created as a draft with every file attached, then published: with
@@ -105,7 +243,7 @@ jobs:
       # fails the release (the free API allows 4 uploads a minute, hence the
       # pause between files).
       - name: Scan downloads on VirusTotal
-        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_VT_KEY == 'true'
+        if: env.HAS_VT_KEY == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -126,7 +264,6 @@ jobs:
       # Points the Scoop manifest (bucket/threadkeep.json) at this release, so
       # `scoop update threadkeep` picks it up.
       - name: Update Scoop manifest
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           version="${GITHUB_REF_NAME#v}"
           hash=$(sha256sum release/threadkeep-windows-amd64.zip | cut -d' ' -f1)

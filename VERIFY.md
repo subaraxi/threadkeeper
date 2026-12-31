@@ -14,7 +14,7 @@ Each release has a file called `SHA256SUMS.txt`. It lists a fingerprint (SHA-256
 
 The two must be the same. Capital or small letters don't matter.
 
-## 2. Build attestation (from v1.1.3)
+## 2. Build attestation
 
 GitHub signs a record of which commit and which workflow produced each file. With the [GitHub CLI](https://cli.github.com) installed, run:
 
@@ -38,8 +38,8 @@ sh verify.sh
 verify.bat
 ```
 
-Add a version, such as `sh verify.sh v1.1.4`, to check an older release. Releases before v1.1.3 also need `git`.
+Add a version, such as `sh verify.sh v1.2.0`, to check a specific release.
 
-The same scripts run on GitHub's Windows, macOS and Linux machines after every release ([results](https://github.com/subaraxi/threadkeeper/actions/workflows/verify.yml)).
+The same scripts run on GitHub's Windows, macOS and Linux machines before every release, and a release that fails them is not published ([results](https://github.com/subaraxi/threadkeeper/actions/workflows/release.yml)).
 
 If a check fails, please report it as described in [SECURITY.md](SECURITY.md).

@@ -98,7 +98,9 @@ echo "Checking Threadkeep $version ($target)"
 
 # --- 1. the release ---------------------------------------------------------------
 echo "1/5 Downloading the release and its checksums"
-rel="https://github.com/$REPO/releases/download/$version"
+# THREADKEEP_RELEASE_URL is for the release workflow, which checks the files on
+# its own machine before they are published.
+rel="${THREADKEEP_RELEASE_URL:-https://github.com/$REPO/releases/download/$version}"
 curl -sSfLo SHA256SUMS.txt "$rel/SHA256SUMS.txt" || die "release $version not found"
 curl -sSfLo "$archive" "$rel/$archive" || die "$archive not found in release $version"
 want=$(awk -v f="$archive" '$2 == f { print $1 }' SHA256SUMS.txt)

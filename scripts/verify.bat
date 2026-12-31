@@ -73,6 +73,9 @@ echo Checking Threadkeep %VERSION% (%TARGET%)
 rem --- 1. the release --------------------------------------------------------------
 echo 1/5 Downloading the release and its checksums
 set "REL=https://github.com/%REPO%/releases/download/%VERSION%"
+rem THREADKEEP_RELEASE_URL is for the release workflow, which checks the files on
+rem its own machine before they are published.
+if defined THREADKEEP_RELEASE_URL set "REL=%THREADKEEP_RELEASE_URL%"
 curl -sSfLo SHA256SUMS.txt "%REL%/SHA256SUMS.txt" || (set "ERR=release %VERSION% not found" & goto :fail)
 curl -sSfLo "%ARCHIVE%" "%REL%/%ARCHIVE%" || (set "ERR=%ARCHIVE% not found in release %VERSION%" & goto :fail)
 call :sha256 "%ARCHIVE%" GOT

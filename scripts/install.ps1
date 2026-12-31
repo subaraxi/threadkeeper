@@ -22,6 +22,8 @@
     $repo = 'subaraxi/threadkeeper'
     $archive = 'threadkeep-windows-amd64.zip'
     $base = "https://github.com/$repo/releases/latest/download"
+    # For the release workflow, which tests this script before the files are published.
+    if ($env:THREADKEEP_RELEASE_URL) { $base = $env:THREADKEEP_RELEASE_URL }
     $dest = Join-Path $env:LOCALAPPDATA 'Programs\Threadkeep'
     $exe = Join-Path $dest 'threadkeep.exe'
 

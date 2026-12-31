@@ -45,7 +45,9 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/threadkeep-install.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
 
 say "Downloading Threadkeep..."
-base="https://github.com/$REPO/releases/latest/download"
+# THREADKEEP_RELEASE_URL is for the release workflow, which tests this script
+# before the files are published.
+base="${THREADKEEP_RELEASE_URL:-https://github.com/$REPO/releases/latest/download}"
 curl -fsSLo "$work/$archive" "$base/$archive" || die "could not download $archive from GitHub"
 curl -fsSLo "$work/SHA256SUMS.txt" "$base/SHA256SUMS.txt" || die "could not download SHA256SUMS.txt from GitHub"
 
