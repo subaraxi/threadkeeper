@@ -1,12 +1,12 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A small local app for reading, filtering, and saving imageboard threads offline.",
   "homepage": "https://github.com/subaraxi/threadkeeper",
   "license": "LicenseRef-MITNC-1.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/subaraxi/threadkeeper/releases/download/v1.2.0/threadkeep-windows-amd64.zip",
-      "hash": "6055323c0c1e980e1724d5f613df7550b62499b8dd774cb300ec842d3ab06648"
+      "url": "https://github.com/subaraxi/threadkeeper/releases/download/v1.2.1/threadkeep-windows-amd64.zip",
+      "hash": "a3a811a40b7042b7e0378aeb01be3b6341e6dbbeec95742625a65ea401261cea"
     }
   },
   "extract_dir": "threadkeep-windows",
