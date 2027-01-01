@@ -1637,6 +1637,20 @@ const browseSaveJS = `<script>
         failed(btn, 'failed: ' + e.message);
       });
   });
+
+  // Enter saves the picture or video under the mouse, with its own save button.
+  // Never un-saves: on something already saved it does nothing.
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || ev.ctrlKey || ev.altKey || ev.shiftKey || ev.metaKey) return;
+    if (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable]')) return;
+    var pic = document.querySelector('.media > img:hover, .media > video:hover');
+    if (!pic) return;
+    // Also stops Enter from pressing the button that was clicked last ("saved" would un-save).
+    ev.preventDefault();
+    if (ev.repeat) return;
+    var btn = pic.parentElement.querySelector('.saverow[data-state="unsaved"] > .savebtn');
+    if (btn) btn.click();
+  });
 })();
 </script>`
 

@@ -76,6 +76,36 @@ func TestSavedMediaOffersToUnsave(t *testing.T) {
 	}
 }
 
+// Enter saves the picture under the mouse by pressing its own save button. The
+// script finds that button from the markup, so the two have to keep matching:
+// the picture or video directly inside .media, the save row beside it.
+func TestEnterSavesThePictureUnderTheMouse(t *testing.T) {
+	saveHome(t)
+	ref := ThreadRef{Board: "g", ID: "123"}
+	for ext, tag := range map[string]string{".jpg": "<img ", ".webm": "<video "} {
+		got := renderPostMedia(ref, Post{No: 1, Tim: 1786538860509716, Ext: ext}, map[string]bool{})
+		if want := `<div class="media">` + tag; !strings.Contains(got, want) {
+			t.Errorf("%s: no %q in the markup: %s", ext, want, got)
+		}
+	}
+
+	for _, want := range []string{
+		".media > img:hover",
+		".media > video:hover",
+		`.saverow[data-state="unsaved"] > .savebtn`, // never the un-save button
+		"input, textarea, select, [contenteditable]",
+		"ev.repeat",
+	} {
+		if !strings.Contains(browseSaveJS, want) {
+			t.Errorf("browseSaveJS does not contain %q", want)
+		}
+	}
+	// It goes through Fprintf, which would read one as a format directive.
+	if strings.Contains(browseSaveJS, "%") {
+		t.Error("browseSaveJS contains a percent sign")
+	}
+}
+
 // Belt as well as braces: the page hides the button, and the endpoint refuses
 // anyway. Without this, uniquePath quietly wrote "<name>-2.jpg" beside the
 // original — there are several such pairs in the real storage.
